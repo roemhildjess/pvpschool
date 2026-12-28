@@ -1,5 +1,6 @@
-package de.pvpschule;
 
+package de.pvpschule;
+ 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
@@ -7,19 +8,26 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-
+ 
 /** Liest jeden Tick Tasten und Spielerzustand und macht daraus Ereignisse. Sendet nichts an den Server. */
 public final class Tracker {
     private static long tick, lastHit = -9999, lastHurt = -9999, spearSwing = -9999, lastJump = -9999;
     private static boolean w, s, jump, attack, use, hitThisTick, eating;
     private static int slot = -1, hurtTime;
     private static String eatItem = "";
-
+    private static long attackTick = -1;
+    private static Entity attacked;
+    private static long lastSwing = -9999, aimedAt = -9999;
+    private static LivingEntity aimed;
+    private static int aimedHurt;
+    private static float lastCharge = 1;
+ 
     static String id(ItemStack stack) {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
     }
-
+ 
     private static Ev base(Minecraft mc, Ev.T type) {
         LocalPlayer p = mc.player;
         Ev e = new Ev();
@@ -41,20 +49,24 @@ public final class Tracker {
         e.sinceJump = tick - lastJump;
         return e;
     }
-
+ 
     private static void emit(Ev e) {
         Drills.on(e);
         Analyzer.on(e);
     }
-
+ 
     /** Wird vor dem eigenen Angriff aufgerufen, der Waffenbalken ist also noch der alte. */
     public static void attack(Minecraft mc, Entity target) {
         if (!(target instanceof LivingEntity t) || mc.player == null) return;
+        // Fabric meldet jeden Schlag auf dem Client zweimal: nur einmal zählen.
+        if (tick == attackTick && target == attacked) return;
+        attackTick = tick;
+        attacked = target;
         hitThisTick = true;
         emit(hitEvent(mc, t));
         lastHit = tick;
     }
-
+ 
     private static Ev hitEvent(Minecraft mc, LivingEntity t) {
         LocalPlayer p = mc.player;
         Ev e = base(mc, Ev.T.HIT);
@@ -71,7 +83,7 @@ public final class Tracker {
                 && !p.isInWater() && !p.onClimbable();
         return e;
     }
-
+ 
     public static void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) {
@@ -79,14 +91,16 @@ public final class Tracker {
             return;
         }
         tick++;
-
-        // Getroffen: hurtTime springt nach oben. Nur zählen, wenn ein Spieler in der Nähe ist.
-        if (p.hurtTime > hurtTime && opponentNear(mc)) {
-            emit(base(mc, Ev.T.HURT));
+ 
+        // Getroffen: hurtTime springt nach oben. Ein Gegner (Spieler oder Mob) muss in der Nähe sein.
+        if (p.hurtTime > hurtTime && !near(mc).isEmpty()) {
+            Ev hurt = base(mc, Ev.T.HURT);
+            hurt.player = opponentNear(mc);
+            emit(hurt);
             lastHurt = tick;
         }
         hurtTime = p.hurtTime;
-
+ 
         if (mc.gui.screen() == null) {
             boolean nw = mc.options.keyUp.isDown();
             boolean ns = mc.options.keyDown.isDown();
@@ -113,7 +127,26 @@ public final class Tracker {
             }
             w = nw; s = ns; jump = nj; attack = na; use = nu; slot = now;
         }
-
+ 
+        // Zweiter Weg, falls das Angriffs-Ereignis nicht kommt: du hast geschlagen
+        // und der Gegner im Fadenkreuz leuchtet rot auf.
+        if (p.swinging) lastSwing = tick;
+        if (mc.hitResult instanceof EntityHitResult hr && hr.getEntity() instanceof LivingEntity target) {
+            if (target != aimed) aimedHurt = target.hurtTime;
+            aimed = target;
+            aimedAt = tick;
+        }
+        if (aimed != null && tick - aimedAt <= 5) {
+            if (aimed.hurtTime > aimedHurt && tick - lastSwing <= 8 && tick - lastHit > 8 && tick - spearSwing > 5) {
+                Ev e = hitEvent(mc, aimed);
+                e.charge = lastCharge;
+                emit(e);
+                lastHit = tick;
+            }
+            aimedHurt = aimed.hurtTime;
+        }
+        lastCharge = p.getAttackStrengthScale(0.5f);
+ 
         // Speer-Stich läuft nicht über das normale Angriffs-Ereignis: Treffer am Ziel erkennen.
         if (spearSwing > 0 && tick - spearSwing <= 5) {
             for (PlayerOrMob t : near(mc)) {
@@ -128,7 +161,7 @@ public final class Tracker {
             emit(base(mc, Ev.T.MISS));
             spearSwing = -9999;
         }
-
+ 
         // Fertig gegessen oder getrunken.
         boolean using = p.isUsingItem();
         if (using) {
@@ -145,9 +178,9 @@ public final class Tracker {
         }
         hitThisTick = false;
     }
-
+ 
     private record PlayerOrMob(LivingEntity e) {}
-
+ 
     private static java.util.List<PlayerOrMob> near(Minecraft mc) {
         java.util.List<PlayerOrMob> list = new java.util.ArrayList<>();
         for (Entity en : mc.level.entitiesForRendering()) {
@@ -155,13 +188,13 @@ public final class Tracker {
         }
         return list;
     }
-
+ 
     private static boolean opponentNear(Minecraft mc) {
         for (Player o : mc.level.players()) {
             if (o != mc.player && o.isAlive() && mc.player.distanceTo(o) < 8) return true;
         }
         return false;
     }
-
+ 
     public static long now() { return tick; }
 }
