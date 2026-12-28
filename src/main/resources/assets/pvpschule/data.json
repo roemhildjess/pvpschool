@@ -1,0 +1,1299 @@
+{
+"tech": [
+{
+"mode": "Sword",
+"name": "W-Tap",
+"text": "Nach jedem Treffer W kurz loslassen, damit der nächste wieder ein Sprint-Treffer ist.",
+"warn": "Gegen Jump Reset und Hit Select",
+"steps": "W=Lauf hin;LMB=Schlag;=W loslassen;W=Sofort wieder drücken"
+},
+{
+"mode": "Sword",
+"name": "S-Tap",
+"text": "Nach dem Treffer kurz zurück. Du bleibst ca. 3 Blöcke weg und er kommt nicht ran.",
+"warn": "Wenn du zu weit weg bist",
+"steps": "W LMB=Sprint-Treffer;S=Kurz zurück;W=Wieder vor"
+},
+{
+"mode": "Sword",
+"name": "Standard-Crit",
+"text": "Springen und beim Fallen schlagen, W vorher loslassen.",
+"warn": "Gegen Crit Deflection",
+"steps": "SPACE W=Spring ihn an;=W loslassen;LMB=Beim Fallen schlagen"
+},
+{
+"mode": "Sword",
+"name": "No Knockback Crit",
+"text": "Nach deinem Crit W halten: sein Schlag stößt dich weniger weg.",
+"warn": "Gegen Double Crits",
+"steps": "LMB=Crit landen;W=W halten und Treffer nehmen;SPACE LMB=Nächster Crit"
+},
+{
+"mode": "Sword",
+"name": "Jump Reset",
+"text": "Genau wenn du getroffen wirst, springen. Viel weniger Rückstoß.",
+"warn": "Bei perfekten Stun-Hits",
+"steps": "W=Vorwärts laufen;W SPACE=Springen im Trefferaugenblick"
+},
+{
+"mode": "Sword",
+"name": "Hit Select",
+"text": "Lass ihn zuerst schlagen und triff sofort zurück.",
+"warn": "Aus sehr kurzer Distanz",
+"steps": "=Kurz warten;W LMB=Direkt nach seinem Treffer kontern"
+},
+{
+"mode": "Sword",
+"name": "S-Crit",
+"text": "Crit, dann S: er kann nicht zurückschlagen.",
+"warn": "Wenn er fast am Boden ist",
+"steps": "SPACE LMB=Crit;S=Zurückweichen"
+},
+{
+"mode": "Axe",
+"name": "Autohit",
+"text": "Schild oben, nach unten auf die Beine zielen und klicken. Bricht dein Schild, trifft dein Schlag sofort.",
+"warn": "Wenn du rückwärts läufst",
+"steps": "RMB=Schild halten;RMB LMB=Klicken und warten"
+},
+{
+"mode": "Axe",
+"name": "Stun",
+"text": "Zweimal schnell klicken: erst Schild brechen, dann treffen.",
+"warn": "Zu nah dran",
+"steps": "W=Auf 3 Blöcke ran;LMB=Klick: Schild weg;LMB=Klick: Treffer"
+},
+{
+"mode": "Axe",
+"name": "Backstab",
+"text": "Hinter den Gegner springen und crit.",
+"warn": "Wenn er zurückweicht",
+"steps": "W SPACE=Über die Seite nach hinten;LMB=Schlag von hinten"
+},
+{
+"mode": "UHC",
+"name": "Stun-Web",
+"text": "Schild brechen und sofort ein Spinnennetz unter ihn.",
+"warn": "Wenn dir Netze ausgehen",
+"steps": "LMB=Doppelklick mit Axt;SLOT=Netz wählen;RMB=Unter ihn setzen"
+},
+{
+"mode": "UHC",
+"name": "Lava",
+"text": "Bremst, brennt, zwingt ihn zum Löschen. Danach angreifen.",
+"warn": "Nicht das Schlagen vergessen",
+"steps": "SLOT=Lavaeimer;RMB=Vor seine Füße;RMB=Lava zurücknehmen"
+},
+{
+"mode": "SMP",
+"name": "Cooldown Trick",
+"text": "Zur Axt wechseln und im selben Moment klicken: Schwertschaden, aber Axt-Schildbruch.",
+"warn": "Wenn du zu spät klickst",
+"steps": "SLOT LMB=Wechseln und klicken gleichzeitig"
+},
+{
+"mode": "SMP",
+"name": "Mending",
+"text": "XP-Flaschen senkrecht nach unten werfen, bis alle Teile ca. 400 haben.",
+"warn": "Wenn er nah ist",
+"steps": "SLOT=Totem in die Zweithand;RMB=Flaschen nach unten"
+},
+{
+"mode": "DSMP",
+"name": "Predict-Web",
+"text": "Netz dorthin setzen, wo er gleich sein wird.",
+"warn": "Netze verschwenden",
+"steps": "SLOT=Netz;RMB=In seine Laufrichtung"
+},
+{
+"mode": "Pot",
+"name": "Healing Potion",
+"text": "Direkt nach unten werfen und Abstand halten.",
+"warn": "Wenn er dich bedrängt",
+"steps": "S=Abstand;SLOT=Trank;RMB=Vor die Füße werfen"
+},
+{
+"mode": "Neth Pot",
+"name": "Mirror Gapping",
+"text": "Isst er einen Goldapfel, iss auch einen.",
+"warn": "Während er dich comboed",
+"steps": "S=Zurück;SLOT=Goldapfel;RMB=Gedrückt halten"
+},
+{
+"mode": "Mace",
+"name": "Stun Slam",
+"text": "Im Fallen erst mit der Axt das Schild brechen, sofort mit der Mace treffen.",
+"warn": "Zu niedrige Höhe",
+"steps": "SLOT LMB=Axt: Schild weg;SLOT LMB=Mace: Slam"
+},
+{
+"mode": "Mace",
+"name": "Attribute Swap",
+"text": "Schlag starten und im selben Moment zur Breach-Mace wechseln.",
+"warn": "Ohne Übung im Kampf",
+"steps": "LMB SLOT=Klick und Wechsel gleichzeitig"
+},
+{
+"mode": "Mace",
+"name": "Pearl Catch",
+"text": "Perle werfen, dann Windladung dagegen: Teleport in die Höhe.",
+"warn": "Ohne Plan zum Landen",
+"steps": "SLOT RMB=Perle nach oben;SLOT RMB=Windladung hinterher"
+},
+{
+"mode": "Crystal",
+"name": "Hit Crystal",
+"text": "Schlagen, während er fliegt Obsidian und Kristall setzen.",
+"warn": "Wenn du selbst zu nah stehst",
+"steps": "W LMB=Schlag;SLOT RMB=Obsidian;SLOT RMB=Kristall;LMB=Zünden"
+},
+{
+"mode": "Crystal",
+"name": "Safe Anchor",
+"text": "Erst Obsidian vor dich, dann den Anker zünden.",
+"warn": "Ohne Deckung",
+"steps": "SLOT RMB=Anker und Glowstone;SLOT RMB=Obsidian davor;RMB=Zünden"
+},
+{
+"mode": "Spear",
+"name": "Jab",
+"text": "Linksklick: langer, schwacher Stich mit Rückstoß. Hält Gegner fern. Braucht vollen Balken.",
+"warn": "Als Hauptschaden",
+"steps": "LMB=Stechen"
+},
+{
+"mode": "Spear",
+"name": "Charge Attack",
+"text": "Rechtsklick halten und auf ihn zurennen. Je höher das Tempo zueinander, desto mehr Schaden.",
+"warn": "Im Stehen gegen Stehende",
+"steps": "RMB=Speer anlegen;W RMB=Mit Schwung hinein"
+},
+{
+"mode": "Spear",
+"name": "Lunge Jump",
+"text": "Verzauberung Lunge: Jab schleudert dich nach vorn (kostet Hunger). Danach direkt Sturmangriff.",
+"warn": "Mit wenig Hunger",
+"steps": "SPACE LMB=Jab nach vorn;RMB=Sturmangriff halten"
+},
+{
+"mode": "Spear",
+"name": "Spear Mace",
+"text": "Mit Lunge Tempo oder Abstand holen, dann zur Mace wechseln und fallend zuschlagen.",
+"warn": "Wenn du nicht fällst",
+"steps": "SPACE=Springen;LMB=Lunge-Jab;SLOT LMB=Mace im Fallen"
+},
+{
+"mode": "Cart",
+"name": "Flame Cart",
+"text": "Schiene legen, TNT-Lore drauf, mit Flammen-Bogen anschießen: Explosion.",
+"warn": "Direkt neben dir",
+"steps": "SLOT RMB=Schiene;SLOT RMB=TNT-Lore;S=Weg da;RMB=Flammenpfeil"
+},
+{
+"mode": "Cart",
+"name": "Instant Cart",
+"text": "Bogen spannen, Pfeil fliegen lassen und Schiene samt Lore dorthin setzen, wo er ankommt.",
+"warn": "Ohne viel Übung",
+"steps": "RMB=Flammenbogen nach oben;SLOT RMB=Schiene;SLOT RMB=TNT-Lore"
+},
+{
+"mode": "Cart",
+"name": "Cart Defense",
+"text": "Weg von Schienen! Schild Richtung Explosion halten oder einen Block dazwischen setzen.",
+"warn": "Schild in falsche Richtung",
+"steps": "S=Abstand;RMB=Schild zur Lore"
+},
+{
+"mode": "Basics",
+"name": "Hit Types",
+"text": "Sprint Hit: viel Rückstoß. Critical Hit: beim Fallen, +50 % Schaden. Sweep Hit: am Boden ohne Sprint, trifft mehrere. Weak oder Pick Hit: Balken nicht voll, wenig Schaden. Standard Hit: beim Aufsteigen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Basics",
+"name": "Game Rules",
+"text": "Reichweite 3 Blöcke, beim Vorwärtslaufen nutzt du sie besser. Ducken macht dein Trefferfeld kleiner. Sprint Hit hat Vorrang vor Crit und Sweep. Geradeaus zielen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Basics",
+"name": "Knockback Rules",
+"text": "Zum Gegner sprinten heißt weniger Rückstoß. Zurückschlagen im Sprint kürzt den restlichen Rückstoß um 40 %. Wer beim Fallen getroffen wird, fliegt eher nach unten.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Basics",
+"name": "Terms",
+"text": "First Hit: erster Treffer. Hit Priority: du bestimmst den Kampf. Stun: er kommt nicht an dich ran. Knock Away: wegschlagen. Double Hit: zwei Treffer ohne Konter. Crit Chain: Crits in Folge. Combo: viele Treffer in Folge.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Basics",
+"name": "Skills",
+"text": "Zielen, Abstand (Range Control und Spacing), Timing, Rückstoß, Combos, Bewegung, Wissen, Anpassen und Vorhersagen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Basics",
+"name": "Mindset and Practice",
+"text": "Spiel gegen Bessere, übe Schwächen, analysiere Niederlagen, keine Ausreden, hab Spaß. Wer nur Schwächere schlägt, bleibt stehen. Ping bis 100 ist fast fair.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Basics",
+"name": "Playing against Ping",
+"text": "Hoher Ping wird schwerer comboed, hat aber weniger Kontrolle. Gegen ihn: Treffer verzögert timen, First Hit nicht verfehlen, lieber Trades als Stuns. Mit hohem Ping: Crit-Spam und S-Taps.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Pausing W-Tap",
+"text": "Vor dem erneuten W kurz warten: voller Rückstoß, besserer Stun. Crouch Tap setzt den Sprint auch zurück, bringt aber wenig.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Punish Crit",
+"text": "Nutze den Sprung durch seinen Treffer und schlag beim Herunterfallen. Gut als Vorbereitung.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Double Crit",
+"text": "Punish Crit, sofort wieder springen und critten. Kontert No Knockback Crits, verliert gegen Sprint Hit.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Crit Deflection",
+"text": "Direkt nach seinem Crit ein Sprint Hit: er fliegt weg.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "S-Hold Deflection",
+"text": "Crit Deflection, dann S tippen oder halten. Nur defensiv, gegen Crits aus mittlerer und weiter Distanz.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Uppercut",
+"text": "Treffer im Vorwärtssprung. Überbrückt Abstand, starker Stun, nicht aus der Nähe.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Falling Sprinthit",
+"text": "Sprint Hit beim Fallen. Er erwartet einen Crit und wird weggeschlagen. Schlecht gegen Gegner, die W halten.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Pick Hit",
+"text": "Unter 90 % geladen am Reichweitenrand: stoppt seinen Rückstoß, dann Combo.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Sprint Crit",
+"text": "Erst Sprint Hit, W und Sprint weiter halten, springen, critten. Schwer und selten nötig.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Repositioning",
+"text": "Mit S (seltener A oder D) auf die beste Stun-Distanz gehen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Hit Dodging",
+"text": "Vor seinem First Hit zurück, ködern (hin und sofort weg) oder kurz umdrehen. Falling Sprinthit kontert das.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Escaping Combos",
+"text": "S halten, mit S springen (mehr Rückstoß) oder ganz umdrehen und rennen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Strafing and Movement",
+"text": "Short, Side-to-Side oder Circle Strafe: er verfehlt öfter, du nimmst aber mehr Rückstoß. Nur ohne Risiko.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Baits",
+"text": "Spring an oder lauf rein, weich zurück, bestraf seinen Fehlschlag.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Crouch Dodge",
+"text": "Ducken kurz vor seinem Schlag. Nur als letzte Rettung.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Stun-Hit Prediction",
+"text": "Ahnst du den Stun (etwa nach seinem S-Crit), halte genau dann S.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Punish Crit Reaction",
+"text": "Sein Schlag kommt später als ein Sprint Hit? Dann plant er Double Crit: Sprint Hit ihn weg. Plant er No Knockback Crit: Double Crit.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "No Knockback Combo",
+"text": "Crit, dann Jump Reset gegen seine Deflection. Kontern: Timing ändern oder Punish Crit in Deflection.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Falling Sprinthit Deflection",
+"text": "Critten beide gleichzeitig: lass ihn treffen, dann fallender Sprint Hit.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword Sweeps",
+"name": "Sweep and Single Sweep",
+"text": "W loslassen oder nach dem Sprint Hit weiter sprinten. Ein einzelner Sweep lässt ihn nah dran verfehlen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword Sweeps",
+"name": "Sweep Combo",
+"text": "Mit Strafe in kurzer Distanz, ideal hinter ihm. Kann nicht Hit Selected werden.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword Sweeps",
+"name": "Punish Sweep",
+"text": "Sweep, seinen Hit Select nehmen, Sprint Hit zurück. Braucht Hit Priority.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword Sweeps",
+"name": "Backaway Sweep",
+"text": "Sweep, Treffer nehmen, mit S-Crit weg.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword Sweeps",
+"name": "Followup Sweep",
+"text": "W halten, wenn er aus der Combo flieht, und mit Sweep dranbleiben.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword Sweeps",
+"name": "Back Sweep",
+"text": "Bei gleichzeitigen Crits: S halten, treffen lassen, Sweep: Stun.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword Sweeps",
+"name": "Side Sweep",
+"text": "Stürmt er an: reinlaufen, nach Treffer W los, nur A oder D, umdrehen, Sweep.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Playstyle",
+"text": "First Hit sichern, meist Crits, nie am Boden gratis gecrittet werden. Ausgeglichen: Standard Crit. Angreifer: Crit, dann No Knockback oder bei Deflection S. Verteidiger: ausweichen; gecrittet nah Crit Deflection, weit S-Hold Deflection. Gegen Defensive: näher critten oder selbst warten. Immer anpassen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Sword",
+"name": "Matchups",
+"text": "Gegen Bow: unregelmäßig zickzack, nicht springen, nah nur Crits. Gegen Axe: Crits und Sweeps, seinem ersten Crit ausweichen, so auch gegen Trident. Gegen Speed: defensiv, komm ihm nicht entgegen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Kit and Damage",
+"text": "Diamantrüstung, Axe, Sword, Shield, Crossbow, Bow, 6 Pfeile. Herzen: Axe Crit 2,25 (fast voll 1,9 bis 2,15), Sword Crit 1,6 (92 %: 1,35), Crossbow zufällig 0,95 bis 1,7, Bow voll 0,8 bis 1,5, kurz gespannt fest 0,1 bis 0,6, Stun 0,2.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Playstyles",
+"text": "Aggressive (ab 65 Ping): Stuns, Backstabs, Druck. Defensive (unter 50): Autohit, Weak Hit oder Schuss, weg. Active beginnt, Passive wartet. Mischen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Spacing and Running",
+"text": "Etwa 2,5 Blöcke, vor und zurück wechseln. Ist dein Schild gesperrt: nach dem Autohit Weak Hit oder Schuss, weglaufen, erst mit Schild zurück.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Niiners Hook",
+"text": "S, D, W, A nacheinander, dann schlagen. Verwirrt und trainiert Abstand.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Fake Out Baiting",
+"text": "Schnell weg- und wieder hinschauen, bis er zu früh schlägt.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Swaeshie",
+"text": "Schnell hinter ihn laufen und ohne Crit treffen, besonders nach seinem verpatzten Stun.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Momentum Backstab",
+"text": "Beim Shield Dance Schwung holen, hinter ihn springen, im Aufsteigen treffen, Schild hoch.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Shield Dancing",
+"text": "Schild kurz runter, springen, Backstab antäuschen, Schild hoch. Unregelmäßig.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Predictions",
+"text": "Schlagen, bevor du reagieren kannst, wenn er das Schild senkt. Sehr riskant.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Momentum Break",
+"text": "Springen und beim Fallen sein Schild doppelklicken: sein Autohit drückt dich nur zu Boden. Dann Schild oder Jump Reset und Combo.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Sham",
+"text": "Direkt nachdem du getroffen wurdest, ein Backstab. Selten nutzen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Ching Woks Salad Tosser",
+"text": "Schild runter, ganze Drehung, Backstab. Nur zum Spaß.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Offhand Crossbow",
+"text": "Crossbow in die Zweithand, Schild mit einem Klick brechen, sofort schießen. Er braucht höchstens 1,5 Herzen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Instant Shield",
+"text": "Direkt nach dem Schlag Schild hoch. Klappt besser, wenn er höheren Ping hat.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Crossbow, Bow and Reload Bait",
+"text": "Tu, als schießt du nicht (Axe halten, wegschauen) oder lädst nach. Senkt er das Schild: Schuss. Zielt er beim Laden: abbrechen und springen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Axe",
+"name": "Dodging Arrows",
+"text": "Große Zickzacks, nicht hüpfen. Beim Nachladen in wechselnde Richtungen springen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "UHC",
+"name": "Kit and Rules",
+"text": "Diamantrüstung, 2 Shields, Sword, Axe, Bow, Crossbow, 16 Pfeile, 13 Golden Apples, 4 Wasser, 2 Lava, 8 Cobwebs, Blöcke, Pickaxe. Keine natürliche Heilung. Eimer reichen weiter als Waffen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "UHC",
+"name": "Extra Damage Cooldown Trick",
+"text": "Axe halten, auf Sword wechseln, sofort klicken: Axe-Schaden mit Sharpness 4. Umgekehrt bricht man Schilde.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "UHC",
+"name": "Healing and Game Sense",
+"text": "Nur mit Abstand oder hinter Blöcken heilen, sein Heilen bestrafen. Vorne: sicher spielen. Hinten: Druck. Übe Abstand mit reinem Sword.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "UHC",
+"name": "Shield Use",
+"text": "Verzögerung etwa 250 Millisekunden plus Ping. Nicht als Erstes blocken. Nach Sprint Hit blocken, nach Treffern sofort Schild, gesperrt: Autohit.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "UHC",
+"name": "Bow and Crossbow",
+"text": "Beim Essen schießen, schwache Pfeile oder Crossbow stoppen Schwung. Trefferfeld neben Blöcken treffen, dich selbst ganz decken. Im Netz: wegschlagen, schießen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "UHC",
+"name": "Water",
+"text": "Auf der Gegner-abgewandten Seite platzieren. Nicht löschen, wenn er angreift. Wasser unter ihn bremst. Im 2 Blöcke hohen Wasser schwimmen macht dich klein.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "UHC",
+"name": "Draining",
+"text": "Sein Wasser mit Eimer aufnehmen oder mit Block, Netz oder Lava ersetzen. Dann sofort critten.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "UHC",
+"name": "Head Web",
+"text": "An der Wand Netz über seinen Kopf, Blöcke drumherum, critten. Netze nach einem Treffer setzen, sonst läuft er bei hohem Ping durch.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Kit",
+"text": "Netherite, Axe, Shield, Sword mit und ohne Knockback, Strength, Swiftness, Fire Resistance, Pearls, Golden Apples, 1 Totem, XP Bottles. No Mend verkürzt Training.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Playstyles",
+"text": "Passive: Shield Sacrifice und weg. Aggressive: Crit Chains. Safe-Agro: raus, sobald du verlierst. Defensive: Druck, aber früh gehen; gewinnt am sichersten.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Shield Tricks",
+"text": "Shield Bait und Fast Shield: nur so lange oben, dass er es nicht brechen kann. Shield Value: blocken, wenn es wirklich Schaden spart. Shield Sacrifice: beim Bruch sofort wegschlagen. Zweithand nur für Totem oder Mending räumen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Shield Breaking",
+"text": "Defensive zum Blocken zwingen (Combo, beim Essen critten). Aggressive beim Druck mit Axe treffen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Shield Dance",
+"text": "Nur unter 4 Herzen und wenn nötig: durchs Schild treffen, Autohit statt Stun.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "First and Second Mend",
+"text": "Start bei Helm 60, alle Teile auf 400, fertige ausziehen, Helm anlassen, Totem in Zweithand. Zweites Mal ab 100, realistisches Ziel. Shield ab 30. Bricht früh etwas, Rest auf nächsthöchsten Wert.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Totem Use",
+"text": "Ab 4 Herzen in die Zweithand, ohne Schild auch ab 5 bis 6. Kein Trade, wenn er ein Schild hat und du nicht.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Pearl Escape and Disengaging",
+"text": "Kopf wegreißen, werfen, sofort essen. Geh, bevor er ein Comeback schafft. Crouch Potting und Jump Pearling helfen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Pressure and Pearl Chase",
+"text": "Druck, wenn er unter 6 Herzen oder 4 hinter dir ist. Seiner Pearl sofort folgen und vor seine Füße werfen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Saturation and Gap Timing",
+"text": "Volle Sättigung heilt schneller. Mit Abstand essen, nach der ersten Gap erst zurückschlagen, dann wieder weg.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Agro Mending",
+"text": "Selbst reparieren und zusehen. Zieht er Rüstung aus: eine Pearl hin.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "No Knockback Swap",
+"text": "Sword ohne Knockback, wenn er flieht, isst oder Axe Bait spielt.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "SMP",
+"name": "Axe Bait and Pearl Drag",
+"text": "Früh mit Axe Crits Vorsprung holen. Nach deiner Pearl siehst du dich schon dort, er noch nicht: sofort schlagen (unter 60 Ping).",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "DSMP",
+"name": "Kit and Playstyle",
+"text": "Nur ein Stapel Pearls: sicher und eher passiv spielen. Start mit Auto-Crit aus Schild und Axe. Erst Shields lernen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "DSMP",
+"name": "Blocks and Water",
+"text": "Block unter dir verhindert Netze. Zwei Wassereimer diagonal ergeben eine unendliche Quelle. Schwimmen macht klein.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "DSMP",
+"name": "Hit Web and Web Drain",
+"text": "Ihn ins Netz schlagen. Zweites Netz auf sein Wasser löscht es. Pearl ist besser als Web Bubble.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "DSMP",
+"name": "Counter Playstyles",
+"text": "Hoher Ping: defensiv, schnell lösen. Netz-Profis: weniger springen, Blöcke nutzen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "DSMP",
+"name": "Smart Chasing and Speed Strafing",
+"text": "Mit Blöcken und Schild jagen, unregelmäßig sprinten. Gegen Netze und Ping Crits mit Strafe-Treffern mischen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "DSMP",
+"name": "Shielding in 1.21",
+"text": "Nach Schildbruch kurz unverwundbar. Ohne Schild nicht angreifen. Stun Web geht per Vorhersage. Erst Disable lohnt bei Risiko.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Pot",
+"name": "Kit and Mechanics",
+"text": "Diamantset, Regeneration, Strength, Speed, Instant Health, optional Bow, 33 % mehr Schaden. Trank verliert 25 % pro Block, ab 4 keine Wirkung.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Pot",
+"name": "Refilling and Buffing",
+"text": "In 3er- bis 4er-Gruppen nachfüllen, mit beiden Maustasten. Sparsam, früh essen, vor ihm Buffs erneuern.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Pot",
+"name": "Eating",
+"text": "Mit Abstand essen; bei genau 4 fehlenden Hungersymbolen kurz rennen, dann zweimal essen. Inventory Eating: beim Essen sortieren.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Pot",
+"name": "Crit Chain and Combo",
+"text": "Crit Chain, wenn er trinkt. Combo mit 1 Block Luft, nicht bei hohem Ping (über 80). Nächsten Sprint Hit erst nach seiner Landung.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Pot",
+"name": "Sprint Desync",
+"text": "Toggle Sprint erlaubt Crits und Sweeps im Sprint. W-Tap oder S-Tap setzen den Sprint zurück.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Pot",
+"name": "Baiting",
+"text": "Crit Bait: kurz vor seiner Reichweite zurück. Eat Bait: nah essen und abbrechen. Distance Bait: ihn zum Nachfüllen verleiten.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Pot",
+"name": "Bow Combo and Bow Boost",
+"text": "Schuss vor dem Nahkampf, Bow nach seinem Essen. Boost: 55 Grad hoch, kurz spannen, in den Pfeil springen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Pot",
+"name": "Positioning",
+"text": "Weg vom Arenarand. Fliehenden Platz lassen. Ganz nah nur W.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Neth Pot",
+"name": "Kit and Melee",
+"text": "Netherite, Sword, Strength, Swiftness, Healing, Golden Apples, 3 Totems, XP. Crits, W-Tap, Strafe.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Neth Pot",
+"name": "Gapping",
+"text": "Essen, wenn er höchstens 2 bis 3 mal treffen kann. Perfect Gap ohne Schaden. Momentum Gap: Combo brechen, S, essen. Ab 200 Ping früher starten. Unter 8 Herzen ohne Gap lieber Trank.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Neth Pot",
+"name": "Potting",
+"text": "Vertical (hoch, sicher mit Abstand), Backstep (schräg nach hinten), W-Tap Pot (vom Gegner weg). Pot Suffocating: nah bleiben und seine Heilung stehlen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Neth Pot",
+"name": "Fast Refill",
+"text": "Shift halten, beide Tasten, Butterfly oder Triple Butterfly. Gute Hotkeys.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Neth Pot",
+"name": "Mending",
+"text": "Unter 40 starten, erstes Mal etwa 400 je Teil, zweites Mal alle gleich. Nur aus Sicherheit.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Neth Pot",
+"name": "Totems and Phases",
+"text": "Ein Totem pro Phase (früh, Mitte, spät). Totem Aggro nur mit Vorsprung.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Neth Pot",
+"name": "Playstyles",
+"text": "Früh Druck, spät angreifen, wenn ihm Tränke fehlen. Mirror Gapping, S-Tap Flucht, Backstab beim Essen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Neth Pot",
+"name": "Aim Settings",
+"text": "FOV ab 90, Dynamic FOV aus, wenig Partikel, täglich üben.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Kit and Damage",
+"text": "Protection 4, Sword, Axe, Elytra, Density und Breach Mace, Shield, Pearls, Wind Charges, Gaps, XP, Potions, 2 Totems. Ab 1,5 Blöcken Slam: 4 Schaden je Block (1-3), 2 (4-8), danach 1.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Which Mace and Playstyle",
+"text": "Breach durchdringt Rüstung: bis 7 Blöcke. Density darüber. Ground, Hybrid oder Aerial. Nie unter 4 Herzen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Density Swap and Double Mace",
+"text": "Im Fall Sword oder Axe mit Mace tauschen. Double Mace: erst Breach, dann Density mit Wind Burst.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Shield Draining",
+"text": "Beim Mace-Angriff sehr schnell klicken. Eigenes Schild mit XP reparieren.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Elytra Swap",
+"text": "Vor dem Slam Elytra ablegen oder wechseln. Tempo halten. Offhand Elytra ist bequem, aber ohne Totem.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Elytra Attacks",
+"text": "Stun Slam, Backstab und Draining aus der Luft. Shield Piercing: durch sein Trefferfeld fliegen. Damage Carry: etwa 0,5 Blöcke je Tick überträgt Tempo.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Pearl Catch and Pearl Tricks",
+"text": "Vertikal, abwärts, horizontal. Pearl weit, auf Fliehende, zum Ausweichen, an Wände oder auf seinen Kopf.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Force Grapple and Wind Burst Counter",
+"text": "Hochschlagen, Wind Charge an seine Füße, Pearl nach, Mace. Nach Density Hit sofort Pearl.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Backslam and Jump Boost",
+"text": "Wind Charge aus der Nähe, im richtigen Moment springen, von hinten slammen. Jump Boost ersetzt fehlende Charges.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Potting",
+"text": "Wenige Potions: Wind Charge Potting, unter fallenden Trank stellen oder mit Abstand.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Mace",
+"name": "Shield Rules",
+"text": "Boden: Schild in Zweithand. Luft: Totem in Zweithand. Bei Dive Bomb lieber wegperlen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Crystal",
+"name": "Kits",
+"text": "Survival-Items bis 1.20+. LT3: 14 Totems, keine Weakness Arrows, Shulker oder Elytra. HT3+: 8 Totems, Shulker und Ender Chest begrenzt. Verboten: Milk, Mace, Enchanted Golden Apple, Turtle Master, Shovel. Drain Kit: 8 Totems.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Crystal",
+"name": "Essential Tips",
+"text": "Knockback 1, Netherite, Sättigung voll, Totem-Taste nah. Re-Totem über Hotbar. Head Bob beschleunigt. Kurz vor Explosion springen. Axe gegen Schild.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Crystal",
+"name": "Shield and Pearl Catch",
+"text": "Ducken und Schild zum Crystal. Crystal dorthin, wo seine Pearl landet.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Crystal",
+"name": "No Damage Tick and Fire Tick",
+"text": "Zweiter Crystal muss das Schadensfenster treffen. Während Feuerschaden kein Rückstoß; Totem gibt Feuerschutz, keine Fire Resistance trinken.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Crystal",
+"name": "Chaining",
+"text": "Crystals und Anchors pausenlos aneinanderreihen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Crystal",
+"name": "Ledge Dash",
+"text": "An den Lochrand oder hinaus perlen und sofort crystallen.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Crystal",
+"name": "Fake Pearl",
+"text": "Erste Pearl weit hinter ihn, zweite zum echten Ziel.",
+"warn": "",
+"steps": ""
+},
+{
+"mode": "Crystal",
+"name": "Playstyles",
+"text": "Drain: Slow Falling, überleben. Aggressive: nach Totem Pop nachperlen. Counter: ködern und bestrafen. Mischen.",
+"warn": "",
+"steps": ""
+}
+],
+"counters": {
+"Sword": [
+"Standard Crits=Crit Deflection: direkt nach seinem Crit ein Sprint Hit",
+"No Knockback Crits=Double Crit, wenn er zum Punish Crit ansetzt",
+"Double Crits=Beim Standard Crit bleiben oder ihn vorher wegschlagen",
+"Crit Deflection=No Knockback Crit, also W halten",
+"S-Hold Deflection=Falling Sprinthit nach einem kurzen No Knockback Crit",
+"Sprint Hit Combo=S halten oder Jump Reset",
+"Uppercuts=Seitlich weg oder ihn früh im Sprung treffen",
+"Jump Reset=Treffer verzögern",
+"Hit Select=Punish Sweep",
+"S-Crits=Stehen bleiben, nicht blind nachlaufen; Double Crit, wenn er zu tief ist",
+"Defensives Warten=Ködern: anspringen, abbrechen, dann treffen",
+"Falling Sprinthit=W halten aus neutraler Position"
+],
+"Axe": [
+"Autohit=Momentum Break oder ihn mit Backstab umgehen",
+"Stun mit Doppelklick=Abstand 2,5 Blöcke halten und selbst vorher schlagen",
+"Momentum Break=Nicht rückwärts stehen; seinen Fall ausweichen",
+"Backstab=Umdrehen, Schild hoch, Autohit",
+"Swaeshie=Mitdrehen und Abstand halten",
+"Momentum Backstab=Beim Schwungholen Schild halten und mitdrehen",
+"Shield Dancing=Nicht anbeißen, auf sein Muster warten",
+"Fake Out=Erst in echter Reichweite schlagen",
+"Crossbow Bait=Schild erst senken, wenn du weg bist",
+"Offhand Crossbow=Abstand halten, über 1,5 Herzen bleiben",
+"Bow Druck=Große Zickzacks, Schild Richtung Pfeil",
+"Er läuft weg=Crossbow zum Bremsen, dann nachsetzen"
+],
+"UHC": [
+"Cobwebs unter mir=Wasser auf der Seite weg von ihm",
+"Stun Web=Schild nicht unnötig zeigen, sofort Wasser bereit",
+"Lava=Raus aus der Lava, erst mit Abstand löschen",
+"Draining=Wasser auf sichere Seite und sofort zurücknehmen",
+"Head Web=Nicht an der Wand kämpfen",
+"Er isst Golden Apple=Crossbow oder Bow, dann Druck",
+"Er baut Blöcke=Über oder um die Deckung schießen, Pickaxe",
+"Bow Spam=Schild hoch oder Blockwand",
+"Axe auf mein Schild=Schild später heben oder senken",
+"Aggressives Anrennen=Lava oder Netz vor seine Füße",
+"Er ist im Wasser=Block übers Wasser und von oben critten"
+],
+"SMP": [
+"Knockback Sword=Jump Reset und Pearl zurück",
+"Schild Stall=Cooldown Trick",
+"Shield Bait=Verzögert schlagen",
+"Pearl Flucht=Sofort hinterher perlen",
+"Mending=Agro Mending: eine Pearl hin, solange die Rüstung ab ist",
+"Golden Apple am Rand=Mitessen oder critten",
+"Aggressive Crit Chain=Schild oder Pearl raus",
+"Axe Baiting=Sword ohne Knockback und dranbleiben",
+"Totem in der Zweithand=Sein Schild fehlt: mit Crits drücken",
+"Strength und Speed=Defensiv warten, bis du selbst gebufft bist"
+],
+"Neth Pot": [
+"Er wirft Tränke=Dicht dran bleiben und seine Heilung mitnehmen",
+"Backstep Pots=Mit Sprint Hit nachsetzen",
+"Vertical Pots=Stehlen oder in dem Moment treffen",
+"Er isst Golden Apple=Mirror Gapping",
+"Momentum Gap=Nicht abreißen lassen, W-Tap",
+"Crit Chain=S-Tap und Jump Reset",
+"Mending=Mend Aggro",
+"Totem Aggro=Abstand, essen, erst dann zurück",
+"Refill im Inventar=Sofort Druck machen",
+"Strafe=Ruhig folgen, erst klicken wenn sicher"
+],
+"Mace": [
+"Elytra Dive=Pearl zur Seite",
+"Stun Slam=Schild senken und wegperlen",
+"Wind Charge Sprung=Eigene Wind Charge dagegen, um ihn zu bremsen",
+"Breach Swap am Boden=Shield in der Zweithand und Abstand",
+"Shield Draining=Nicht dauerblocken, mit XP Bottle reparieren",
+"Pearl Catch=Nach oben schauen und Position wechseln",
+"Backslam=Umdrehen, sobald er hinter dir abspringt",
+"Shield Piercing=Ausweichen statt blocken",
+"Er campt am Boden=Von oben mit Density Mace",
+"Er trinkt Potions=Pearl hin und Druck"
+],
+"Crystal": [
+"Hit Crystal=Vor der Explosion springen oder Schild",
+"Anchor=Block dazwischen, Totem bereit",
+"Pearl Catch=Pearl unregelmäßig oder Fake Pearl",
+"Slow Falling Pfeile=Deckung nutzen, Pearl zum Boden",
+"Fire Tick Abuse=Totem Pop beachten und nach der roten Phase schlagen",
+"Ledge Dash=Abstand zum Lochrand, Schild bereit",
+"Chaining=Aus dem Rhythmus perlen",
+"Fake Pearl=Auf die zweite Pearl achten",
+"Drain Spielstil=Vorräte sparen und erst bei Lücke angreifen",
+"Axe auf mein Schild=Schild nur kurz heben"
+],
+"Cart": [
+"Flame Cart=Weg von der Schiene, Schild zur Lore",
+"Instant Cart=Ständig bewegen, wenn er den Bogen nach oben richtet",
+"Er legt Schienen=Schiene abbauen oder Block setzen",
+"Flammenpfeil=Schild zum Pfeil",
+"Nahkampf Druck=Abstand und Blöcke",
+"Er heilt hinter Deckung=Eigene Lore dahinter"
+],
+"Spear": [
+"Charge Attack=Seitlich ausweichen, nicht frontal rennen",
+"Jab=Zwischen zwei Jabs nah herangehen",
+"Lunge Jump=Zur Seite drehen und sein Landen bestrafen",
+"Spear Mace=Pearl weg, sobald er abhebt",
+"Er hält Abstand=Schild, Pearl oder Bow"
+]
+},
+"pages": {
+"Hilfe: Was jetzt?": [
+"Ich werde comboed|Halte S. Wenn er zu spät trifft: Jump Reset. Notfalls umdrehen und weg.",
+"Er crittet mich ständig|Triff ihn direkt nach seinem Crit (Crit Deflection), am besten mit kurzem S.",
+"Er versteckt sich hinter dem Schild|Nimm die Axt: Ein Treffer sperrt sein Schild für einige Sekunden.",
+"Ich habe wenig Leben|Abstand, Block vor dich, dann Goldapfel oder Trank. Totem in die Zweithand.",
+"Ich hänge im Netz|Wasser auf der Seite platzieren, die weg vom Gegner ist. Danach Wasser zurücknehmen.",
+"Hoher Ping|Triff früher, spiel eher Crits und S-Taps, verlass dich weniger aufs Schild.",
+"Er ist viel besser als ich|Spiel defensiv, ziel auf First Hits und merk dir eine seiner Techniken.",
+"Ich treffe nichts|Ruhiger zielen, weniger strafen, bei vollem Balken klicken.",
+"Mein Schild geht immer kaputt|Kürzer und später blocken. Autohit bereithalten.",
+"Ich bin nervös|Ruhig ausatmen und nur ein Ziel pro Runde setzen.",
+"Mir gehen die Items aus|Sparsamer nutzen: Netz, Trank und Pearl nur mit Plan.",
+"Er rennt ständig weg|Sword ohne Knockback, Bow oder Pearl hinterher."
+],
+"Items": [
+"Golden Apple|Gibt 2 Extraherzen (Absorption) und kurz schnelle Heilung. Dein wichtigstes Heilmittel.",
+"Totem of Undying|Liegt es in einer Hand, rettet es dich einmal vor dem Tod. Danach sofort ein neues nachlegen.",
+"Shield|Blockt Angriffe von vorne. Eine Axe sperrt es für einige Sekunden.",
+"Ender Pearl|Teleportiert dich dorthin, wo sie landet. Die Landung kostet etwas Leben.",
+"Wind Charge|Stößt alles weg. Vor die eigenen Füße geworfen katapultiert sie dich hoch.",
+"Cobweb|Macht extrem langsam. Mit Wasser oder Sword bekommst du es weg.",
+"Mace|Je tiefer du vor dem Treffer fällst, desto härter. Ein Treffer im Fall verhindert deinen Fallschaden.",
+"Elytra|Flügel zum Gleiten, ersetzt deine Brustplatte.",
+"Respawn Anchor|Mit Glowstone geladen explodiert er außerhalb des Nethers beim Anklicken.",
+"End Crystal|Wird auf Obsidian oder Bedrock gesetzt und explodiert beim Schlagen."
+],
+"Verzauberungen": [
+"Sharpness|Mehr Schaden mit Sword und Axe.",
+"Protection|Weniger Schaden durch fast alles.",
+"Unbreaking|Items halten länger.",
+"Mending|Erfahrung repariert das Item.",
+"Feather Falling|Weniger Fallschaden.",
+"Knockback|Mehr Rückstoß. Gut zum Wegschlagen, schlecht für Combos aus der Nähe.",
+"Density|Mace: mehr Schaden pro Fallblock.",
+"Breach|Mace: umgeht einen Teil der Rüstung.",
+"Wind Burst|Mace: schleudert dich nach einem Slam wieder hoch.",
+"Lunge|Spear: der Jab schiebt dich nach vorn.",
+"Swift Sneak|Schneller ducken und laufen."
+],
+"Anfängerfehler": [
+"Ohne Plan reinspringen|Warte auf eine Lücke oder auf seinen Fehler.",
+"Beim Essen stehen bleiben|Erst Abstand oder Block, dann essen.",
+"Sensitivity ständig ändern|Bleib mindestens zwei Wochen dabei.",
+"Nur gegen Schwächere spielen|Du lernst nur, wenn du gefordert wirst.",
+"Zweithand vergessen|Prüf vor jedem Kampf Shield oder Totem.",
+"Alle Netze früh verbrauchen|Spar welche für das Ende.",
+"Nach unten schauen beim Zielen|Geradeaus gibt dir die meiste Reichweite.",
+"Wild klicken|Warte auf den vollen Balken. Sonst machst du kaum Schaden.",
+"Immer nur W halten|Du bekommst nur einen Sprint Hit und läufst in seine Schläge.",
+"Zu spät heilen|Schaffe Abstand, solange du noch genug Herzen hast.",
+"Schild dauernd oben|Du bist langsam und lädst zur Axe ein.",
+"Alles auf einmal lernen|Übe eine Technik, bis sie von allein geht.",
+"Ausreden suchen|Frag dich nach jedem Kampf, was du anders machen kannst."
+],
+"Häufige Fragen": [
+"Wie fange ich an?|Sword wählen, Lernpfad starten, täglich 15 Minuten.",
+"Was ist wichtiger, Aim oder Technik?|Erst sauberes Timing und Zielen, dann Techniken.",
+"Ist Toggle Sprint erlaubt?|Die eingebaute Option ja. Bei Mods gelten die Serverregeln.",
+"Welcher Ping ist gut?|Unter 50 sehr gut, bis 100 gut spielbar.",
+"Java oder Bedrock?|Diese Seite beschreibt Java. In Bedrock gibt es keine Ladezeit wie hier.",
+"Wie finde ich Gegner?|Auf Übungsservern oder in Discord-Communitys zu deinem Modus.",
+"Soll ich Videos aufnehmen?|Ja. So siehst du Fehler, die du im Kampf nicht merkst.",
+"Welche Version brauche ich?|1.9 oder neuer. Mace gibt es ab 1.21, Spear ab 1.21.11.",
+"Brauche ich eine teure Maus?|Nein. Seitentasten sind praktisch, aber du kannst alles ohne sie lernen.",
+"Wie lange dauert es, gut zu werden?|Das ist sehr verschieden. Regelmäßig kurz üben bringt mehr als selten sehr lang.",
+"Sind Mods erlaubt?|Das entscheidet der Server. Lies vorher die Regeln. Autoklicker und Makros sind meist verboten.",
+"Was tun bei Frust?|Pause machen, etwas trinken, später mit einem kleinen Ziel weiterspielen."
+],
+"Aim-Tipps": [
+"Aus der Mitte starten|Fadenkreuz vorher dorthin halten, wo er auftauchen wird.",
+"Nicht verkrampfen|Maus locker halten.",
+"Genug Platz|Großes Mauspad und gleiche Sitzhaltung.",
+"Erst genau, dann schnell|Tempo kommt durch saubere Wiederholung.",
+"Beim Crit nachführen|Du fällst, also leicht nach unten nachziehen.",
+"Fadenkreuz auf Kopfhöhe|Schau möglichst geradeaus auf den Gegner. So nutzt du deine Reichweite am besten.",
+"Erst folgen, dann klicken|Halte das Fadenkreuz auf ihm und klicke nur bei vollem Balken.",
+"Gleiche Einstellungen|Ändere die Sensitivity nicht ständig, sonst gewöhnt sich deine Hand nie daran.",
+"Arm und Handgelenk|Große Drehungen aus dem Arm, kleine Korrekturen aus dem Handgelenk.",
+"Strafe lesen|Achte auf seine Bewegung. Nach einem Richtungswechsel nicht hektisch ziehen.",
+"Pausen machen|Tut die Hand weh, hör auf. Kurze Einheiten bringen mehr."
+],
+"Hotbar-Aufbau": [
+"Sword|1 Sword. Mehr brauchst du nicht.",
+"Axe|1 Axe, 2 Sword, 3 Crossbow, 4 Bow. Zweithand: Shield.",
+"UHC|1 Sword, 2 Axe, 3 Cobweb, 4 Wasser, 5 Lava, 6 Golden Apple, 7 Blöcke, 8 Bow, 9 Crossbow.",
+"Mace|1 Sword, 2 Axe, 3 Breach Mace, 4 Density Mace, 5 Wind Charge, 6 Pearl, 7 Golden Apple, 8 Potion, 9 Elytra.",
+"Crystal|1 Sword, 2 Obsidian, 3 Crystal, 4 Anchor, 5 Glowstone, 6 Pearl, 7 Totem, 8 Golden Apple, 9 Axe.",
+"Cart|1 Sword, 2 Rail, 3 TNT-Lore, 4 Flammen-Bow, 5 Golden Apple, 6 Blöcke."
+],
+"Tiers": [
+"Reihenfolge|LT5, HT5, LT4, HT4, LT3, HT3, LT2, HT2, LT1, HT1 (Tier 1 ist am höchsten). Ein Rang gilt nur für den getesteten Modus."
+],
+"Wörterbuch": [
+"Hotbar| die neun Plätze unten.",
+"Zweithand| linke Hand, für Shield oder Totem.",
+"Crit| Treffer beim Fallen.",
+"Cooldown| Ladezeit der Waffe.",
+"Aim| Zielen.",
+"Strafe| seitlich laufen.",
+"Hitbox| der Bereich, den man treffen kann.",
+"Kit| deine Ausrüstung.",
+"Rekit| neu ausrüsten.",
+"Drain| dem Gegner Vorräte wegnehmen.",
+"Burst| viel Schaden auf einmal.",
+"Camping| abwartend an einem Ort bleiben.",
+"Totem Pop| ein Totem wird verbraucht.",
+"Duel| Zweikampf.",
+"Knockback| Rückstoß.",
+"Combo| mehrere Treffer, ohne selbst getroffen zu werden.",
+"Stun| Er kann kurz nicht zurückschlagen.",
+"Trade| Beide treffen sich abwechselnd.",
+"Ping| Verzögerung zum Server.",
+"Gap| Goldapfel.",
+"Totem| rettet dich einmal vor dem Tod."
+]
+},
+"quiz": [
+"Basics|Wann ist ein Crit möglich?|Beim Fallen|Beim Aufsteigen|Am Boden im Sprint|Crits zählen nur, während du fällst.",
+"Basics|Wie weit reicht ein Sword?|3 Blöcke|5 Blöcke|2 Blöcke|Die Reichweite im Nahkampf ist 3 Blöcke.",
+"Basics|Warum nicht wild klicken?|Die Waffe muss laden|Das Schild bricht|Du wirst langsamer|Ungeladene Treffer machen wenig Schaden.",
+"Sword|Wozu dient ein W-Tap?|Neuer Sprint Hit|Höher springen|Heilen|Er setzt deinen Sprint zurück.",
+"Sword|Was kontert einen Standard Crit?|Crit Deflection|Ducken und warten|Essen|Ein Sprint Hit direkt nach seinem Crit schlägt ihn weg.",
+"Sword|Was senkt den Rückstoß?|Jump Reset|Rückwärts laufen|Ducken|Springen im Treffermoment.",
+"Axe|Womit brichst du ein Schild?|Axe|Sword|Bow|Die Axe sperrt das Schild.",
+"Axe|Was ist ein Autohit?|Klicken bei gehobenem Schild|Automatischer Mod|Bow Schuss|Sobald dein Schild bricht, trifft dein Klick.",
+"UHC|Wohin mit dem Wasser gegen Draining?|Weg vom Gegner|Zum Gegner|Gar nicht|So kommt er schwerer daran.",
+"UHC|Heilst du hier von selbst?|Nein|Ja|Nur nachts|Natürliche Heilung ist aus.",
+"SMP|Wohin wirfst du XP Bottles?|Nach unten|Nach oben|Zum Gegner|So verteilt sich die Erfahrung auf die Rüstung.",
+"Neth Pot|Wann isst du einen Golden Apple?|Mit Abstand|In seiner Combo|Nur bei vollem Leben|Beim Essen bist du verwundbar.",
+"Mace|Welche Mace bei großer Höhe?|Density|Breach|Keine|Density erhöht den Fallschaden.",
+"Mace|Wie weit musst du für einen Slam fallen?|Über 1,5 Blöcke|10 Blöcke|Gar nicht|Darunter gibt es keinen Slam.",
+"Crystal|Worauf setzt man einen End Crystal?|Obsidian|Holz|Sand|Nur Obsidian oder Bedrock.",
+"Crystal|Was macht Totem-Nachlegen?|Rettet beim nächsten Mal|Heilt sofort voll|Macht unsichtbar|Ohne neues Totem stirbst du beim nächsten tödlichen Treffer.",
+"Cart|Was zündet eine TNT-Lore?|Flammenpfeil|Schneeball|Sword|Feuer am Pfeil löst die Explosion aus.",
+"Spear|Was macht den Charge Attack stark?|Tempo|Schnelles Klicken|Stillstehen|Je höher das Tempo zueinander, desto mehr Schaden.",
+"Spear|Was macht Lunge?|Schiebt dich beim Jab nach vorn|Mehr Rückstoß|Heilt|Lunge wirkt nur beim Jab."
+],
+"path": {
+"Sword": [
+"Voller Balken vor jedem Schlag – Zähle innerlich mit.",
+"10 Critical Hits – Springen, W loslassen, beim Fallen schlagen.",
+"S-Tap Combo mit 4 Treffern – Kurz S, Abstand 3 Blöcke, wieder W.",
+"Crit Deflection 5 mal – Direkt nach seinem Crit ein Sprint Hit.",
+"No Knockback Crit und Double Crit – Achte auf sein Schlag-Timing."
+],
+"Axe": [
+"Autohit 10 mal – Schild halten, nach unten zielen, klicken.",
+"Stun 5 mal – Zweimal schnell klicken.",
+"Backstab und Swaeshie – Aus dem Shield Dance heraus.",
+"Momentum Break – Beim Fallen Schild doppelklicken."
+],
+"UHC": [
+"10 Netze genau setzen – Unter seine Füße.",
+"Wasser setzen und zurücknehmen – Auf der sicheren Seite.",
+"Stun Web 5 mal – Schild brechen, sofort Netz.",
+"Draining – Sein Wasser mit leerem Eimer aufnehmen."
+],
+"Mace": [
+"10 Slams aus 5 Blöcken – Fallen, dann schlagen.",
+"Wind Charge Sprung – Vor die Füße werfen und springen.",
+"Stun Slam – Axe, dann sofort Mace.",
+"Pearl Catch – Pearl hoch, Wind Charge hinterher."
+],
+"Crystal": [
+"Totem 20 mal nachlegen – Inventar, Hotbar, Zweithand.",
+"Hit Crystal – Schlag, Obsidian, Crystal.",
+"Safe Anchor – Immer erst Deckung.",
+"Pearl Catch und Fake Pearl – Flugbahn vorhersehen."
+],
+"SMP": [
+"Cooldown Trick 10 mal – Wechseln und gleichzeitig klicken.",
+"Sicher mit Pearl entkommen – Wegschauen, werfen, essen.",
+"First Mend – Flaschen nach unten, alle Teile auf 400.",
+"Agro Mending – Pearl hin, wenn er die Rüstung auszieht."
+],
+"Neth Pot": [
+"20 Tränke nach unten werfen – Abstand halten.",
+"Gap ohne Schaden – Erst Abstand, dann essen.",
+"Refill in unter 10 Sekunden – Shift und Klick.",
+"Mirror Gapping und Mending – Beobachte seine Aktionen."
+],
+"Cart": [
+"10 Flame Carts – Schiene, Lore, Flammenpfeil.",
+"Cart abwehren – Weg oder Schild zur Lore.",
+"Schneller Aufbau unter 3 Sekunden – Feste Hotbar nutzen.",
+"Instant Cart – Pfeil zuerst, dann Schiene."
+],
+"Spear": [
+"10 Jabs mit vollem Balken – Abstand halten.",
+"Charge Attack – Rechtsklick halten und anrennen.",
+"Lunge Jump – Jab nach vorn, dann Charge.",
+"Spear Mace – Lunge, Wechsel, fallend zuschlagen."
+]
+}
+}

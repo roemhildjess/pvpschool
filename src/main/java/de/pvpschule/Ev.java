@@ -1,0 +1,24 @@
+package de.pvpschule;
+
+/** Ein Ereignis des eigenen Spielers. */
+public class Ev {
+    public enum T { HIT, MISS, HURT, USE, EATEN, SWITCH, W_DOWN, W_UP, S_DOWN, S_UP, JUMP }
+
+    public T type;
+    public long tick;
+    public String item = "", offhand = "";
+    public boolean sprint, ground = true, falling, rising, w, s, use, targetBlocking, behind, crit, swapped, player;
+    public double dist;
+    public float charge = 1, pitch, health = 20;
+    public long sinceHit = 9999, sinceHurt = 9999, sinceJump = 9999;
+
+    public boolean is(T t) { return type == t; }
+    public boolean hit() { return type == T.HIT; }
+    public boolean hit(String part) { return type == T.HIT && item.endsWith(part); }
+    public boolean use(String part) { return type == T.USE && item.endsWith(part); }
+    public boolean sprintHit() { return hit() && sprint && charge >= 0.85f; }
+    public boolean critHit() { return hit() && crit; }
+    public boolean sword() { return item.endsWith("_sword"); }
+    /** Axt, aber nicht Spitzhacke. */
+    public boolean axe() { return item.endsWith("_axe") && !item.endsWith("pickaxe"); }
+}
