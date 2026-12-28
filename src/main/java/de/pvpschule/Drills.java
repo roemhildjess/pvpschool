@@ -194,6 +194,7 @@ public final class Drills {
         feedback = "";
         seen = "noch nichts";
         mistakes.clear();
+        detail.clear();
     }
 
     public static void stop() {
@@ -207,10 +208,17 @@ public final class Drills {
     }
 
     public static void manual(boolean success) {
-        if (active != null) result(success, success ? "Geschafft" : "Daneben");
+        if (active != null) result(success, success ? "Geschafft" : "Daneben", null);
     }
 
-    private static void result(boolean success, String msg) {
+    /** Ausführliche Erklärung zum letzten Versuch. */
+    public static final List<String> detail = new ArrayList<>();
+    public static final List<String> history = new ArrayList<>();
+    private static final List<String> timings = new ArrayList<>();
+    private static long stepStart;
+    private static double worst;
+
+    private static void result(boolean success, String msg, Ev e) {
         step = -1;
         int goal = Store.cfg.goal;
         // Nach einer vollen Runde beginnt mit dem nächsten Versuch eine neue.
@@ -220,59 +228,133 @@ public final class Drills {
         }
         tries++;
         lastOk = success;
+        detail.clear();
         if (success) {
             ok++;
-            feedback = "Gut!";
+            feedback = worst == 0 ? "RICHTIG" : "RICHTIG - " + (worst < 0.4 ? "perfektes Timing" : worst < 0.75 ? "gutes Timing" : "knapp, noch schneller");
         } else {
-            feedback = msg;
+            feedback = "FALSCH: " + msg;
             mistakes.merge(msg, 1, Integer::sum);
         }
+        if (!timings.isEmpty()) detail.add("Zeiten: " + String.join(", ", timings));
+        if (e != null && (e.hit() || e.is(MISS))) detail.add("Schlag: " + e.info);
+        if (!success) {
+            detail.add("So besser: " + tip(msg));
+            String how = steps();
+            if (!how.isEmpty()) detail.add("Ablauf: " + how);
+        }
+        String keys = Tracker.recent(8);
+        if (!keys.isEmpty()) detail.add("Deine Eingaben: " + keys);
+        history.add(0, "#" + tries + " " + active.name + " | " + feedback + ". " + String.join(". ", detail));
+        if (history.size() > 30) history.remove(history.size() - 1);
         if (tries >= goal) {
             Store.cfg.best.merge(active.name, ok * 100 / goal, Math::max);
             if (ok == goal && goal >= 5) Store.cfg.known.add(active.name);
             Store.save();
-            feedback = "Runde fertig: " + ok + "/" + goal + (success ? "" : " - " + msg);
+            feedback = "Runde fertig " + ok + "/" + goal + " - " + feedback;
         }
+    }
+
+    private static String steps() {
+        List<String> out = new ArrayList<>();
+        for (String s : active.steps.split(";")) {
+            String[] p = s.split("=", 2);
+            if (p.length == 2) out.add((out.size() + 1) + ". " + p[1]);
+        }
+        return String.join(" ", out);
+    }
+
+    private static String tip(String msg) {
+        if (msg.startsWith("Falsche Taste")) return "Diese Taste gehört nicht zur Technik. Lass den Finger davon und drück nur, was im Ablauf steht.";
+        if (msg.contains("Balken")) return "Warte, bis der Waffenbalken unter dem Fadenkreuz voll ist (Schwert ca. 0,6 s, Axt ca. 1 s).";
+        if (msg.contains("Sprint")) return active.name.contains("Crit") ? "Vor dem Fallschlag W kurz loslassen, damit der Sprint endet." : "Sprint-Taste halten oder W doppelt tippen, erst dann schlagen.";
+        if (msg.contains("Aufsteigen") || msg.contains("Fallen")) return "Achte auf den höchsten Punkt des Sprungs und klick erst, wenn die Sicht nach unten geht.";
+        if (msg.contains("W nicht") || msg.contains("W zu spät")) return "W wie einen Tipper behandeln: im Moment des Treffers los und sofort wieder drauf.";
+        if (msg.contains("S nicht")) return "Ringfinger oder Mittelfinger schon auf S vorbereiten, kurz antippen, dann W.";
+        if (msg.contains("daneben")) return "Fadenkreuz auf den Oberkörper, erst ab 3 Blöcken klicken und die Maus mit ihm mitziehen.";
+        if (msg.contains("vor ihm")) return "Nicht klicken, solange er nicht geschlagen hat. Am Reichweitenrand auf seinen Schlag warten.";
+        if (msg.contains("gesprungen")) return "Daumen locker auf der Leertaste und erst beim roten Aufleuchten drücken, nicht dauerhaft halten.";
+        if (msg.contains("Schild")) return "Schau, ob sein Schild wirklich oben ist, bevor du die Axt nimmst.";
+        if (msg.contains("zu spät") || msg.contains("fehlt")) return "Lege das nächste Item auf eine Taste direkt neben deinem Finger und übe den Ablauf erst langsam.";
+        return "Geh den Ablauf einmal langsam Schritt für Schritt durch und werde dann schneller.";
+    }
+
+    /** Welche Spielaktionen gehören zur Technik? Alles andere ist im strengen Modus falsch. */
+    private static boolean allowed(String action) {
+        String n = active.name;
+        return switch (action) {
+            case "key.forward", "key.left", "key.right", "key.sprint", "key.attack" -> true;
+            case "key.back" -> n.startsWith("S-") || USES.contains(n) || n.equals("Sham");
+            case "key.jump" -> n.matches(".*(Crit|Jump|Uppercut|Falling|Backstab|Lunge|Slam|Mace|Sham|Knockback|Deflection).*") || USES.contains(n);
+            case "key.use" -> USES.contains(n);
+            default -> action.startsWith("key.hotbar") && (USES.contains(n) || n.matches(".*(Stun|Swap|Cooldown|Mace|Slam).*"));
+        };
+    }
+
+    private static final Set<String> USES = Set.of("Autohit", "Instant Shield", "Stun-Web", "Stun Web", "Lava", "Water", "Predict-Web",
+            "Hit Web and Web Drain", "Mending", "First and Second Mend", "Healing Potion", "Potting", "Mirror Gapping", "Gapping", "Eating",
+            "Saturation and Gap Timing", "Pearl Catch", "Pearl Catch and Pearl Tricks", "Hit Crystal", "Safe Anchor", "Flame Cart",
+            "Instant Cart", "Charge Attack", "Lunge Jump");
+
+    private static final Set<String> IGNORED = Set.of("key.chat", "key.playerlist", "key.command", "key.screenshot",
+            "key.fullscreen", "key.togglePerspective", "key.smoothCamera");
+
+    private static boolean wrongKey(Ev e) {
+        return Store.cfg.strict && e.is(PRESS) && !e.action.isEmpty() && !e.action.startsWith("key.pvpschule")
+                && !IGNORED.contains(e.action) && !allowed(e.action);
     }
 
     public static boolean running() { return step >= 0; }
 
     public static void on(Ev e) {
         if (active == null) return;
-        if (e.is(HIT)) seen = "Treffer (" + Math.round(e.charge * 100) + " %" + (e.sprint ? ", Sprint" : "") + (e.crit ? ", Crit" : "") + ")";
-        else if (e.is(MISS)) seen = "Schlag daneben";
+        if (e.hit()) seen = "Treffer, " + e.info;
+        else if (e.is(MISS)) seen = e.info;
         else if (e.is(HURT)) seen = "Du wurdest getroffen";
-        else if (e.is(USE)) seen = "Benutzt: " + e.item;
         if (current == null) return;
         if (step >= 0) {
             Step s = current.steps.get(step);
-            if (s.ok.test(e)) {
-                if (++step >= current.steps.size()) result(true, "");
+            if (wrongKey(e)) {
+                result(false, "Falsche Taste: " + e.key, e);
+            } else if (s.ok.test(e)) {
+                long used = e.tick - stepStart;
+                worst = Math.max(worst, used / (double) s.ticks);
+                timings.add("Schritt " + (step + 2) + " nach " + used * 50 + " ms (max " + s.ticks * 50 + ")");
+                stepStart = e.tick;
+                if (++step >= current.steps.size()) result(true, "", e);
                 else deadline = e.tick + current.steps.get(step).ticks;
             } else if (s.bad != null && s.bad.test(e)) {
-                result(false, s.badMsg);
+                timings.add("Fehler nach " + (e.tick - stepStart) * 50 + " ms");
+                result(false, s.badMsg, e);
             }
             return;
         }
         if (!current.trigger.test(e)) return;
+        timings.clear();
+        worst = 0;
         for (Req r : current.req) {
             if (!r.ok.test(e)) {
-                result(false, r.fail);
+                result(false, r.fail, e);
                 return;
             }
         }
-        if (current.steps.isEmpty()) result(true, "");
+        String bad = Tracker.recentKey(8, Drills::wrongKey);
+        if (bad != null) result(false, "Falsche Taste: " + bad, e);
+        else if (current.steps.isEmpty()) result(true, "", e);
         else {
             step = 0;
+            stepStart = e.tick;
             deadline = e.tick + current.steps.get(0).ticks;
             // Schon beim Auslöser erfüllt (z. B. Sprung kurz vor dem Treffer).
-            if (current.trigger.test(e) && e.is(HURT) && current.steps.size() == 1 && current.steps.get(0).ok.test(e)) result(true, "");
+            if (e.is(HURT) && current.steps.size() == 1 && current.steps.get(0).ok.test(e)) result(true, "", e);
         }
     }
 
     public static void tick() {
         if (active != null && current != null && step >= 0 && Tracker.now() > deadline) {
-            result(false, current.steps.get(step).miss);
+            Step s = current.steps.get(step);
+            timings.add("nach " + s.ticks * 50 + " ms kam nichts Passendes");
+            result(false, s.miss, null);
         }
     }
 }

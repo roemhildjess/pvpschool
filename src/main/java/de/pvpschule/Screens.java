@@ -46,6 +46,7 @@ public final class Screens {
             button("Wissen", x, y += 22, 200, () -> open(new Pages(this, "Wissen", Store.data.pages)));
             button("Quiz", x, y += 22, 200, () -> open(new Quiz(this)));
             button("Letzte Kampf-Analyse", x, y += 22, 200, () -> open(report(this)));
+            button("Letzte Übungsversuche", x, y += 22, 200, () -> open(history(this)));
             button("HUD-Einstellungen", x, y += 22, 200, () -> open(new HudSettings(this)));
             back();
         }
@@ -56,6 +57,11 @@ public final class Screens {
                 ? List.of("Noch keine Analyse | Kämpfe gegen einen Spieler oder nutze /pvp analyse start")
                 : Analyzer.report;
         return new TextView(parent, "Kampf-Analyse", lines, null);
+    }
+
+    public static Screen history(Screen parent) {
+        List<String> lines = Drills.history.isEmpty() ? List.of("Noch keine Versuche | Starte eine Übung.") : Drills.history;
+        return new TextView(parent, "Letzte Übungsversuche (neueste oben)", lines, null);
     }
 
     /** Scrollbarer Component. Zeilen im Format "Titel | Inhalt". */
@@ -251,7 +257,7 @@ public final class Screens {
 
         @Override protected void init() {
             Store.Config c = Store.cfg;
-            int l = width / 2 - 154, r = width / 2 + 2, y = height / 2 - 60;
+            int l = width / 2 - 154, r = width / 2 + 2, y = height / 2 - 84;
             toggle("HUD", c.hud, l, y, () -> c.hud = !c.hud);
             toggle("Hintergrund", c.background, r, y, () -> c.background = !c.background);
             toggle("Fehlerhinweis", c.feedback, l, y += 22, () -> c.feedback = !c.feedback);
@@ -266,6 +272,8 @@ public final class Screens {
             change("Größer", r, y, () -> c.scale = Math.min(200, c.scale + 10));
             change("Ziel: " + c.goal + " Versuche", l, y += 22, () -> c.goal = c.goal >= 30 ? 5 : c.goal + 5);
             change("Position zurücksetzen", r, y, () -> { c.x = 6; c.y = 6; c.scale = 100; });
+            toggle("Strenger Modus", c.strict, l, y += 22, () -> c.strict = !c.strict);
+            toggle("Tasten im HUD", c.inputs, r, y, () -> c.inputs = !c.inputs);
             back();
         }
 

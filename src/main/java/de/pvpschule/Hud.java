@@ -1,36 +1,54 @@
-
 package de.pvpschule;
- 
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
- 
+
 import java.util.ArrayList;
 import java.util.List;
- 
+
 public final class Hud {
     private record Line(String text, int color) {}
- 
+
+    /** Lange Texte auf die Panelbreite umbrechen. */
+    private static void add(List<Line> lines, Font font, String text, int color) {
+        StringBuilder row = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (row.length() > 0 && font.width(row + " " + word) > 260) {
+                lines.add(new Line(row.toString(), color));
+                row = new StringBuilder("  ");
+            }
+            if (row.length() > 0 && !row.toString().equals("  ")) row.append(' ');
+            row.append(word);
+        }
+        lines.add(new Line(row.toString(), color));
+    }
+
     public static void render(GuiGraphicsExtractor ctx, boolean preview) {
         Store.Config c = Store.cfg;
         if (!c.hud && !preview) return;
+        Minecraft mc = Minecraft.getInstance();
+        Font font = mc.font;
         List<Line> lines = new ArrayList<>();
         if (Drills.active != null) {
-            lines.add(new Line(Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " Treffer  [v1.0.2]", 0xFFF0B92B));
-            lines.add(new Line(Drills.tries >= c.goal ? "Ziel erreicht: " + c.goal + " Versuche" : Drills.task(), 0xFFFFFFFF));
-            lines.add(new Line((Drills.running() ? "Versuch läuft - " : "") + "Gesehen: " + Drills.seen, 0xFF8FC7F0));
-            if (c.feedback && !Drills.feedback.isEmpty())
-                lines.add(new Line(Drills.feedback, Drills.lastOk ? 0xFF6BE35B : 0xFFFF6B5E));
+            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v1.1.0]", 0xFFF0B92B);
+            add(lines, font, Drills.task(), 0xFFFFFFFF);
+            add(lines, font, Tracker.opponentLine(mc), 0xFF8FC7F0);
+            add(lines, font, (Drills.running() ? "Versuch läuft - " : "") + "Zuletzt: " + Drills.seen, 0xFF8FC7F0);
+            if (c.feedback && !Drills.feedback.isEmpty()) {
+                add(lines, font, Drills.feedback, Drills.lastOk ? 0xFF6BE35B : 0xFFFF6B5E);
+                for (String d : Drills.detail) add(lines, font, d, 0xFFDDDDDD);
+            }
             if (c.mistake && !Drills.topMistake().isEmpty())
-                lines.add(new Line("Häufigster Fehler: " + Drills.topMistake(), 0xFFB0C0D0));
+                add(lines, font, "Häufigster Fehler: " + Drills.topMistake(), 0xFFB0C0D0);
         } else if (preview) {
-            lines.add(new Line("Hit Select: 5/10 Treffer", 0xFFF0B92B));
-            lines.add(new Line("Konter zu spät oder ausgeblieben", 0xFFFF6B5E));
+            add(lines, font, "Hit Select: 5/10 richtig", 0xFFF0B92B);
+            add(lines, font, "FALSCH: Konter zu spät oder ausgeblieben", 0xFFFF6B5E);
         }
-        if (c.analyzer && Analyzer.running) lines.add(new Line(Analyzer.live(), 0xFF8FC7F0));
+        if (c.inputs && (Drills.active != null || preview)) add(lines, font, "Tasten: " + Tracker.recent(5), 0xFFAAAAAA);
+        if (c.analyzer && Analyzer.running) add(lines, font, Analyzer.live(), 0xFF8FC7F0);
         if (lines.isEmpty()) return;
- 
-        Font font = Minecraft.getInstance().font;
+
         int width = 0;
         for (Line l : lines) width = Math.max(width, font.width(l.text));
         float scale = c.scale / 100f;

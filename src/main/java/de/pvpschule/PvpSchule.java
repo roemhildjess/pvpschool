@@ -8,14 +8,12 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.KeyMapping;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
@@ -37,19 +35,14 @@ public class PvpSchule implements ClientModInitializer {
         KeyMapping fail = key("fail", GLFW.GLFW_KEY_K, category);
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("pvpschule", "hud"), (ctx, counter) -> {
+            // Jedes Bild Tasten abfragen, damit auch kurze Klicks ankommen.
+            Tracker.poll(Minecraft.getInstance());
             if (Minecraft.getInstance().gui.screen() instanceof Screens.HudSettings) return;
             Hud.render(ctx, false);
         });
 
-        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            Minecraft mc = Minecraft.getInstance();
-            // Nur der eigene Client-Spieler, nicht der Einzelspieler-Server.
-            if (player == mc.player) Tracker.attack(mc, entity);
-            return InteractionResult.PASS;
-        });
-
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            Tracker.tick(mc);
+            Tracker.poll(mc);
             Drills.tick();
             Analyzer.tick(mc);
             while (menu.consumeClick()) pending = Screens.Main::new;
@@ -75,6 +68,7 @@ public class PvpSchule implements ClientModInitializer {
                                     Drills.start(t);
                                     return say(c.getSource(), "Übung: " + t.name + " - " + Drills.task());
                                 })))
+                        .then(literal("versuche").executes(c -> open(() -> Screens.history(null))))
                         .then(literal("stop").executes(c -> {
                             Drills.stop();
                             return say(c.getSource(), "Übung beendet.");

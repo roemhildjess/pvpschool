@@ -2,7 +2,9 @@ package de.pvpschule;
 
 /** Ein Ereignis des eigenen Spielers. */
 public class Ev {
-    public enum T { HIT, MISS, HURT, USE, EATEN, SWITCH, W_DOWN, W_UP, S_DOWN, S_UP, JUMP }
+    public enum T { HIT, MISS, HURT, USE, EATEN, SWITCH, W_DOWN, W_UP, S_DOWN, S_UP, JUMP, PRESS, OPP_SWING }
+    /** Bei PRESS: Spielaktion (z. B. key.drop), leer = Taste ohne Funktion. */
+    public String action = "", key = "", info = "";
 
     public T type;
     public long tick;
