@@ -39,7 +39,7 @@ public final class Analyzer {
 
     public static void on(Ev e) {
         if (!running) {
-            if (Store.cfg.autoAnalyze && (e.hit() && e.player || e.is(Ev.T.HURT))) start(false);
+            if (Store.cfg.autoAnalyze && e.player && (e.hit() || e.is(Ev.T.HURT))) start(false);
             else return;
         }
         if (e.item.length() > 0) seen.add(e.item);
