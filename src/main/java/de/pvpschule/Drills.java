@@ -45,13 +45,16 @@ public final class Drills {
 
     static {
         Predicate<Ev> hit = Ev::hit;
-        Rule wtap = rule("Sprint-Treffer, W loslassen, neu drücken", Ev::sprintHit)
+        Rule wtap = rule("Sprint-Treffer, W loslassen, neu drücken", hit)
+                .req(e -> e.sprint, "Treffer ohne Sprint")
+                .req(e -> e.charge >= 0.85f, "Balken nicht voll")
                 .then(10, e -> e.is(W_UP), "W nicht losgelassen", Ev::hit, "Wieder geschlagen, ohne W loszulassen")
                 .then(10, e -> e.is(W_DOWN), "W zu spät neu gedrückt");
         add(wtap, "W-Tap");
         add(wtap.then(30, Ev::sprintHit, "Kein zweiter Sprint-Treffer",
                 e -> e.hit() && !e.sprint, "Treffer ohne Sprint"), "Pausing W-Tap");
-        add(rule("Sprint-Treffer, kurz S, wieder W", Ev::sprintHit)
+        add(rule("Sprint-Treffer, kurz S, wieder W", hit)
+                .req(e -> e.sprint, "Treffer ohne Sprint")
                 .then(10, e -> e.is(S_DOWN), "S nicht oder zu spät gedrückt", Ev::hit, "Geschlagen statt S")
                 .then(20, e -> e.is(W_DOWN) || (e.is(S_UP) && e.w), "Nicht wieder nach vorn"), "S-Tap");
         add(crit(hit, "Springen, W los, beim Fallen schlagen"), "Standard-Crit", "Standard Crit");
@@ -175,6 +178,8 @@ public final class Drills {
     public static int ok, tries;
     public static String feedback = "";
     public static boolean lastOk;
+    /** Zeigt im HUD, was die Mod zuletzt bemerkt hat. */
+    public static String seen = "noch nichts";
     private static final Map<String, Integer> mistakes = new HashMap<>();
 
     public static boolean hasRule(String name) { return RULES.containsKey(name); }
@@ -187,6 +192,7 @@ public final class Drills {
         ok = tries = 0;
         step = -1;
         feedback = "";
+        seen = "noch nichts";
         mistakes.clear();
     }
 
@@ -229,8 +235,15 @@ public final class Drills {
         }
     }
 
+    public static boolean running() { return step >= 0; }
+
     public static void on(Ev e) {
-        if (active == null || current == null) return;
+        if (active == null) return;
+        if (e.is(HIT)) seen = "Treffer (" + Math.round(e.charge * 100) + " %" + (e.sprint ? ", Sprint" : "") + (e.crit ? ", Crit" : "") + ")";
+        else if (e.is(MISS)) seen = "Schlag daneben";
+        else if (e.is(HURT)) seen = "Du wurdest getroffen";
+        else if (e.is(USE)) seen = "Benutzt: " + e.item;
+        if (current == null) return;
         if (step >= 0) {
             Step s = current.steps.get(step);
             if (s.ok.test(e)) {
