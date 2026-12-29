@@ -8,19 +8,24 @@ import static de.pvpschule.Ev.T.*;
 /** Übungsmodus: Jede Regel prüft Versuche und nennt den Fehler. 20 Ticks = 1 Sekunde. */
 public final class Drills {
     record Req(Predicate<Ev> ok, String fail) {}
-    record Step(int ticks, Predicate<Ev> ok, String miss, Predicate<Ev> bad, String badMsg) {}
+    record Step(int ticks, Predicate<Ev> ok, String miss, Predicate<Ev> bad, String badMsg, List<Req> need) {}
     record Rule(String task, Predicate<Ev> trigger, List<Req> req, List<Step> steps) {
         Rule req(Predicate<Ev> ok, String fail) {
             List<Req> l = new ArrayList<>(req);
             l.add(new Req(ok, fail));
             return new Rule(task, trigger, l, steps);
         }
+        /** Zusatzbedingung für den zuletzt angehängten Schritt. */
+        Rule need(Predicate<Ev> ok, String fail) {
+            steps.get(steps.size() - 1).need.add(new Req(ok, fail));
+            return this;
+        }
         Rule then(int ticks, Predicate<Ev> ok, String miss) {
             return then(ticks, ok, miss, null, null);
         }
         Rule then(int ticks, Predicate<Ev> ok, String miss, Predicate<Ev> bad, String badMsg) {
             List<Step> l = new ArrayList<>(steps);
-            l.add(new Step(ticks, ok, miss, bad, badMsg));
+            l.add(new Step(ticks, ok, miss, bad, badMsg, new ArrayList<>()));
             return new Rule(task, trigger, req, l);
         }
     }
@@ -75,6 +80,7 @@ public final class Drills {
                 .then(25, Ev::critHit, "Zweiter Crit fehlt",
                         e -> e.hit() && !e.crit, "Zweiter Treffer war kein Crit"), "Double Crit");
         Rule deflect = rule("Direkt nach seinem Treffer ein Sprint-Treffer", e -> e.is(HURT))
+                .req(e -> e.oppAir, "Das war kein Crit von ihm, er stand am Boden")
                 .then(8, Ev::sprintHit, "Zu spät zurückgeschlagen",
                         e -> e.hit() && !e.sprintHit(), "Kein Sprint-Treffer (Sprint oder Balken fehlt)");
         add(deflect, "Crit Deflection");
@@ -103,7 +109,8 @@ public final class Drills {
                 .req(e -> e.sinceHurt < 20 || e.use, "Ohne Schild gespielt: erst blocken"), "Autohit");
         add(rule("Zwei schnelle Axt-Klicks: Schild weg, dann Treffer", e -> e.hit() && e.axe())
                 .req(e -> e.targetBlocking, "Sein Schild war nicht oben")
-                .then(8, Ev::hit, "Zweiter Klick zu spät", e -> e.is(MISS), "Zweiter Klick daneben"), "Stun");
+                .then(8, Ev::hit, "Zweiter Klick zu spät", e -> e.is(MISS), "Zweiter Klick daneben")
+                .need(e -> !e.targetBlocking, "Beim zweiten Klick war sein Schild noch oben"), "Stun");
         add(rule("Hinter ihn springen und crit", hit)
                 .req(e -> e.behind, "Nicht hinter ihm")
                 .req(e -> e.crit, "Kein Crit"), "Backstab");
@@ -116,14 +123,18 @@ public final class Drills {
         add(rule("Nach dem Treffer sofort Schild hoch", hit)
                 .then(5, e -> e.use("shield"), "Schild zu spät"), "Instant Shield");
 
-        add(rule("Axt-Treffer, Netz wählen, unter ihn setzen", e -> e.hit() && e.axe())
+        add(rule("Axt ins Schild, Netz wählen, direkt unter ihn", e -> e.hit() && e.axe())
+                .req(e -> e.targetBlocking, "Sein Schild war nicht oben")
                 .then(20, e -> e.is(SWITCH) && e.item.equals("cobweb"), "Netz nicht schnell genug gewählt")
-                .then(15, e -> e.use("cobweb"), "Netz nicht gesetzt"), "Stun-Web", "Stun Web");
-        add(rule("Lava setzen und wieder aufnehmen", e -> e.use("lava_bucket"))
+                .then(15, e -> e.placed("cobweb"), "Netz nicht platziert")
+                .need(e -> e.near >= 0 && e.near < 1.3, "Netz nicht unter ihm"), "Stun-Web", "Stun Web");
+        add(rule("Lava vor seine Füße und zurücknehmen", e -> e.placed("lava"))
+                .req(e -> e.near >= 0 && e.near < 2.5, "Lava zu weit weg von ihm")
                 .then(60, e -> e.use("bucket") && !e.item.endsWith("lava_bucket"), "Lava nicht zurückgenommen"), "Lava");
-        add(rule("Wasser setzen und wieder aufnehmen", e -> e.use("water_bucket"))
+        add(rule("Wasser setzen und wieder aufnehmen", e -> e.placed("water"))
                 .then(60, e -> e.use("bucket") && !e.item.endsWith("water_bucket"), "Wasser nicht zurückgenommen"), "Water");
-        add(rule("Netz in seine Laufrichtung setzen, dann treffen", e -> e.use("cobweb"))
+        add(rule("Netz in seine Laufrichtung setzen, dann treffen", e -> e.placed("cobweb"))
+                .req(e -> e.near >= 0 && e.near < 3.5, "Netz viel zu weit weg von ihm")
                 .then(40, Ev::hit, "Er ist nicht ins Netz gelaufen (kein Treffer danach)"), "Predict-Web", "Hit Web and Web Drain");
         add(rule("Mit der Axt in der Hand zum Schwert, sofort klicken (oder umgekehrt)", hit)
                 .req(e -> e.swapped, "Wechsel und Klick nicht gleichzeitig"),
@@ -139,26 +150,29 @@ public final class Drills {
         add(rule("Axt: Schild weg, sofort Mace im Fallen", e -> e.hit() && e.axe())
                 .req(e -> e.targetBlocking, "Sein Schild war nicht oben")
                 .then(12, e -> e.hit("mace") && e.falling, "Mace-Slam fehlt oder zu spät",
-                        e -> e.is(MISS), "Mace daneben"), "Stun Slam");
+                        e -> e.is(MISS), "Mace daneben")
+                .need(e -> !e.targetBlocking, "Mace ging ins Schild"), "Stun Slam");
         add(rule("Im Fallen mit der Mace treffen", e -> e.hit("mace") || (e.is(MISS) && e.item.equals("mace")))
                 .req(Ev::hit, "Slam daneben").req(e -> e.falling, "Nicht beim Fallen"), "Density Swap and Double Mace", "Backslam and Jump Boost");
         add(rule("Perle werfen, Windladung sofort hinterher", e -> e.use("ender_pearl"))
                 .then(12, e -> e.use("wind_charge"), "Windladung zu spät oder fehlt"), "Pearl Catch", "Pearl Catch and Pearl Tricks");
 
-        add(rule("Schlag, Obsidian, Crystal, zünden", hit)
-                .then(20, e -> e.use("obsidian"), "Obsidian fehlt oder zu spät")
-                .then(20, e -> e.use("end_crystal"), "Crystal fehlt oder zu spät")
-                .then(12, e -> e.is(MISS) || e.hit(), "Nicht gezündet"), "Hit Crystal");
-        add(rule("Anker, Glowstone, Deckung, zünden", e -> e.use("respawn_anchor"))
+        add(rule("Schlag, Obsidian, Crystal und zünden, solange er fliegt", e -> e.hit() && !e.item.equals("end_crystal"))
+                .then(20, e -> e.placed("obsidian"), "Obsidian nicht platziert oder zu spät")
+                .then(20, e -> e.placed("end_crystal"), "Kristall nicht platziert oder zu spät")
+                .need(e -> e.oppAir, "Kristall erst gesetzt, als er schon am Boden war")
+                .then(10, e -> e.is(BOOM), "Kristall nicht gezündet oder zu spät")
+                .need(e -> e.oppAir, "Erst gezündet, als er am Boden war"), "Hit Crystal");
+        add(rule("Anker, Glowstone, Obsidian als Deckung, zünden", e -> e.placed("respawn_anchor"))
                 .then(20, e -> e.use("glowstone"), "Glowstone fehlt")
-                .then(20, e -> e.use("obsidian") || e.use("glowstone"), "Keine Deckung davor gesetzt")
+                .then(20, e -> e.placed("obsidian") || e.placed("glowstone"), "Keine Deckung davor gesetzt")
                 .then(30, e -> e.is(USE), "Nicht gezündet"), "Safe Anchor");
-        add(rule("Schiene, TNT-Lore, Flammenpfeil", e -> e.use("rail"))
-                .then(30, e -> e.use("tnt_minecart"), "TNT-Lore zu spät")
+        add(rule("Schiene, TNT-Lore, Flammenpfeil", e -> e.placed("rail"))
+                .then(30, e -> e.placed("tnt_minecart"), "TNT-Lore nicht platziert oder zu spät")
                 .then(60, e -> e.use("bow"), "Kein Flammenpfeil"), "Flame Cart");
         add(rule("Bogen hoch, dann Schiene und Lore", e -> e.use("bow"))
-                .then(50, e -> e.use("rail"), "Schiene zu spät")
-                .then(20, e -> e.use("tnt_minecart"), "Lore zu spät"), "Instant Cart");
+                .then(50, e -> e.placed("rail"), "Schiene zu spät")
+                .then(20, e -> e.placed("tnt_minecart"), "Lore zu spät"), "Instant Cart");
 
         add(rule("Stich mit vollem Balken", e -> e.hit("_spear") || (e.is(MISS) && e.item.endsWith("_spear")))
                 .req(Ev::hit, "Daneben").req(e -> e.charge > 0.9f, "Balken nicht voll"), "Jab");
@@ -169,6 +183,87 @@ public final class Drills {
                 .then(20, e -> e.use("_spear"), "Kein Sturmangriff danach"), "Lunge Jump");
         add(rule("Jab, zur Mace wechseln, fallend zuschlagen", e -> (e.hit() || e.is(MISS)) && e.item.endsWith("_spear"))
                 .then(40, e -> e.hit("mace") && e.falling, "Kein Mace-Treffer im Fallen"), "Spear Mace");
+
+        addStrict();
+    }
+
+    /** Strengere Regeln für Techniken, die sich sonst mit einem einfachen Treffer "erfüllen" ließen. */
+    private static void addStrict() {
+        Predicate<Ev> sweep = e -> e.hit() && e.sword() && e.ground && !e.sprint && e.charge > 0.9f;
+        Predicate<Ev> hurt = e -> e.is(HURT);
+
+        add(rule("Sweep, während du W hältst und dranbleibst", sweep)
+                .req(e -> e.w, "W nicht gehalten: du bist nicht drangeblieben"), "Followup Sweep");
+        add(rule("Zwei Sweeps nacheinander, dabei strafen", sweep)
+                .req(e -> e.strafe, "Ohne Strafe (A/D) geschlagen")
+                .then(25, sweep.and(e -> e.strafe), "Zweiter Sweep mit Strafe fehlt",
+                        e -> e.hit() && !sweep.test(e), "Zweiter Schlag war kein Sweep"), "Sweep Combo");
+        add(rule("Sweep, seinen Konter nehmen, Sprint-Treffer zurück", sweep)
+                .then(20, hurt, "Er hat nicht gekontert")
+                .then(12, Ev::sprintHit, "Sprint-Treffer zurück fehlt",
+                        e -> e.hit() && !e.sprintHit(), "Konter ohne Sprint oder vollen Balken"), "Punish Sweep");
+        add(rule("Er trifft dich, du sweepst mit gehaltenem S", hurt)
+                .then(10, sweep, "Kein Sweep nach seinem Treffer",
+                        e -> e.hit() && !sweep.test(e), "Schlag war kein Sweep")
+                .need(e -> e.s, "S nicht gehalten"), "Back Sweep");
+        add(rule("Nach seinem Treffer W los, nur A/D, Sweep", hurt)
+                .then(20, sweep, "Kein Sweep nach seinem Treffer",
+                        e -> e.hit() && !sweep.test(e), "Schlag war kein Sweep")
+                .need(e -> !e.w, "W noch gedrückt")
+                .need(e -> e.strafe, "Ohne A oder D"), "Side Sweep");
+        add(rule("Er trifft dich, du triffst fallend im Sprint", hurt)
+                .then(15, e -> e.hit() && e.falling && e.sprint, "Kein fallender Sprint-Treffer",
+                        e -> e.hit() && !(e.falling && e.sprint), "Treffer war nicht fallend mit Sprint"),
+                "Falling Sprinthit Deflection");
+        add(rule("Treffer, W los, kurz warten, W neu, Sprint-Treffer", Ev::sprintHit)
+                .then(10, e -> e.is(W_UP), "W nicht losgelassen", Ev::hit, "Geschlagen, ohne W loszulassen")
+                .then(20, e -> e.is(W_DOWN), "W nicht wieder gedrückt")
+                .need(e -> e.sinceWUp >= 3, "Zu kurz gewartet, bevor W wieder kam")
+                .then(30, Ev::sprintHit, "Kein zweiter Sprint-Treffer",
+                        e -> e.hit() && !e.sprint, "Zweiter Treffer ohne Sprint"), "Pausing W-Tap");
+        add(rule("Aus etwas Abstand im Vorwärtssprung treffen", Ev::hit)
+                .req(e -> e.rising, "Nicht im Aufsteigen getroffen")
+                .req(e -> e.w, "Nicht vorwärts gesprungen")
+                .req(e -> e.dist > 2, "Zu nah dran"), "Uppercut");
+        add(rule("Schild halten und mit der Axt klicken, bis der Schlag durchgeht", e -> e.hit() && e.axe())
+                .req(e -> e.offhand.equals("shield"), "Kein Schild in der Zweithand")
+                .req(e -> e.use || e.sinceHurt < 10, "Schild war nicht oben"), "Autohit");
+        add(rule("Hinter ihn, im Aufsteigen treffen, Schild hoch", Ev::hit)
+                .req(e -> e.behind, "Nicht hinter ihm")
+                .req(e -> e.rising, "Nicht im Aufsteigen")
+                .then(8, e -> e.use("shield"), "Schild danach nicht hochgenommen"), "Momentum Backstab");
+        add(rule("Zur Axt wechseln und im selben Moment klicken", Ev::hit)
+                .req(e -> e.swapped, "Wechsel und Klick nicht gleichzeitig")
+                .req(Ev::axe, "Du hast nicht zur Axt gewechselt"), "Cooldown Trick");
+        add(rule("Schlag und im selben Moment zur Mace wechseln", Ev::hit)
+                .req(e -> e.swapped, "Wechsel und Klick nicht gleichzeitig")
+                .req(e -> e.item.equals("mace"), "Du hast nicht zur Mace gewechselt"), "Attribute Swap");
+        add(rule("Im Fall zur Mace tauschen und treffen", e -> e.hit("mace") || (e.is(MISS) && e.item.equals("mace")))
+                .req(Ev::hit, "Slam daneben")
+                .req(e -> e.falling, "Nicht beim Fallen")
+                .req(e -> e.swapped, "Nicht im selben Moment getauscht"), "Density Swap and Double Mace");
+        add(rule("Von hinten fallend slammen", e -> e.hit("mace") || (e.is(MISS) && e.item.equals("mace")))
+                .req(Ev::hit, "Slam daneben")
+                .req(e -> e.falling, "Nicht beim Fallen")
+                .req(e -> e.behind, "Nicht von hinten"), "Backslam and Jump Boost");
+        add(rule("Speer anlegen, anrennen und wirklich treffen", e -> e.use("_spear"))
+                .req(e -> e.w, "Du rennst nicht auf ihn zu")
+                .then(60, e -> e.is(OPP_HURT), "Der Sturmangriff hat ihn nicht getroffen"), "Charge Attack");
+        add(rule("Perle nach oben, Windladung sofort hinterher", e -> e.use("ender_pearl"))
+                .req(e -> e.pitch < -30, "Perle nicht nach oben geworfen")
+                .then(12, e -> e.use("wind_charge"), "Windladung zu spät oder fehlt"), "Pearl Catch");
+        add(rule("Schiene, TNT-Lore, Flammenpfeil, Explosion trifft", e -> e.placed("rail"))
+                .then(30, e -> e.placed("tnt_minecart"), "TNT-Lore nicht platziert oder zu spät")
+                .then(60, e -> e.use("bow"), "Kein Flammenpfeil")
+                .then(60, e -> e.is(OPP_HURT), "Die Explosion hat ihn nicht getroffen"), "Flame Cart");
+        add(rule("Bogen, Schiene, Lore, Explosion trifft", e -> e.use("bow"))
+                .then(50, e -> e.placed("rail"), "Schiene zu spät")
+                .then(20, e -> e.placed("tnt_minecart"), "Lore zu spät")
+                .then(60, e -> e.is(OPP_HURT), "Die Explosion hat ihn nicht getroffen"), "Instant Cart");
+        add(rule("Mit Abstand essen, ohne getroffen zu werden", e -> e.is(EATEN) && e.item.contains("apple"))
+                .req(e -> e.sinceHurt > 32, "Beim Essen getroffen")
+                .req(e -> e.oppDist > 4, "Zu nah am Gegner gegessen"),
+                "Mirror Gapping", "Gapping", "Eating", "Saturation and Gap Timing");
     }
 
     public static Store.Tech active;
@@ -217,6 +312,10 @@ public final class Drills {
     private static final List<String> timings = new ArrayList<>();
     private static long stepStart;
     private static double worst;
+    /** Für Techniken, bei denen der Gegner bis zum Ende in der Luft sein muss. */
+    private static final Set<String> AIR = Set.of("Hit Crystal");
+    private static boolean flew;
+    private static long hitTick;
 
     private static void result(boolean success, String msg, Ev e) {
         step = -1;
@@ -236,7 +335,7 @@ public final class Drills {
             feedback = "FALSCH: " + msg;
             mistakes.merge(msg, 1, Integer::sum);
         }
-        if (!timings.isEmpty()) detail.add("Zeiten: " + String.join(", ", timings));
+        if (!timings.isEmpty()) detail.add("Verlauf: " + String.join(", ", timings));
         if (e != null && (e.hit() || e.is(MISS))) detail.add("Schlag: " + e.info);
         if (!success) {
             detail.add("So besser: " + tip(msg));
@@ -265,6 +364,10 @@ public final class Drills {
     }
 
     private static String tip(String msg) {
+        if (msg.contains("gar nicht hochgeflogen")) return "Er braucht Rückstoß nach oben: mit Sprint schlagen, am besten wenn er gerade am Boden ist.";
+        if (msg.contains("am Boden")) return "Er ist nur kurz in der Luft: direkt nach dem Schlag Obsidian, dann sofort Kristall und Zünden. Lege Obsidian, Kristall auf Tasten direkt neben deinen Fingern.";
+        if (msg.contains("unter ihm") || msg.contains("weg von ihm")) return "Ziel auf den Block, auf dem er gerade steht, nicht daneben.";
+        if (msg.contains("platziert")) return "Der Klick kam, aber es stand nichts da: richtig auf die Blockfläche zielen und in Reichweite bleiben.";
         if (msg.startsWith("Falsche Taste")) return "Diese Taste gehört nicht zur Technik. Lass den Finger davon und drück nur, was im Ablauf steht.";
         if (msg.contains("Balken")) return "Warte, bis der Waffenbalken unter dem Fadenkreuz voll ist (Schwert ca. 0,6 s, Axt ca. 1 s).";
         if (msg.contains("Sprint")) return active.name.contains("Crit") ? "Vor dem Fallschlag W kurz loslassen, damit der Sprint endet." : "Sprint-Taste halten oder W doppelt tippen, erst dann schlagen.";
@@ -284,7 +387,7 @@ public final class Drills {
         String n = active.name;
         return switch (action) {
             case "key.forward", "key.left", "key.right", "key.sprint", "key.attack" -> true;
-            case "key.back" -> n.startsWith("S-") || USES.contains(n) || n.equals("Sham");
+            case "key.back" -> n.startsWith("S-") || USES.contains(n) || n.equals("Sham") || n.equals("Back Sweep");
             case "key.jump" -> n.matches(".*(Crit|Jump|Uppercut|Falling|Backstab|Lunge|Slam|Mace|Sham|Knockback|Deflection).*") || USES.contains(n);
             case "key.use" -> USES.contains(n);
             default -> action.startsWith("key.hotbar") && (USES.contains(n) || n.matches(".*(Stun|Swap|Cooldown|Mace|Slam).*"));
@@ -294,7 +397,7 @@ public final class Drills {
     private static final Set<String> USES = Set.of("Autohit", "Instant Shield", "Stun-Web", "Stun Web", "Lava", "Water", "Predict-Web",
             "Hit Web and Web Drain", "Mending", "First and Second Mend", "Healing Potion", "Potting", "Mirror Gapping", "Gapping", "Eating",
             "Saturation and Gap Timing", "Pearl Catch", "Pearl Catch and Pearl Tricks", "Hit Crystal", "Safe Anchor", "Flame Cart",
-            "Instant Cart", "Charge Attack", "Lunge Jump");
+            "Instant Cart", "Charge Attack", "Lunge Jump", "Momentum Backstab");
 
     private static final Set<String> IGNORED = Set.of("key.chat", "key.playerlist", "key.command", "key.screenshot",
             "key.fullscreen", "key.togglePerspective", "key.smoothCamera");
@@ -305,21 +408,31 @@ public final class Drills {
     }
 
     public static boolean running() { return step >= 0; }
+    public static String progress() { return step < 0 ? "" : "Schritt " + (step + 2) + "/" + (current.steps.size() + 1) + " - "; }
 
     public static void on(Ev e) {
         if (active == null) return;
         if (e.hit()) seen = "Treffer, " + e.info;
         else if (e.is(MISS)) seen = e.info;
         else if (e.is(HURT)) seen = "Du wurdest getroffen";
+        else if (e.is(PLACED)) seen = "Platziert: " + e.item + (e.oppAir ? " (er ist in der Luft)" : " (er ist am Boden)");
+        else if (e.is(BOOM)) seen = e.info;
         if (current == null) return;
         if (step >= 0) {
             Step s = current.steps.get(step);
             if (wrongKey(e)) {
                 result(false, "Falsche Taste: " + e.key, e);
             } else if (s.ok.test(e)) {
+                for (Req r : s.need) {
+                    if (!r.ok.test(e)) {
+                        result(false, r.fail, e);
+                        return;
+                    }
+                }
                 long used = e.tick - stepStart;
                 worst = Math.max(worst, used / (double) s.ticks);
-                timings.add("Schritt " + (step + 2) + " nach " + used * 50 + " ms (max " + s.ticks * 50 + ")");
+                timings.add("Schritt " + (step + 2) + " nach " + used * 50 + " ms" + (AIR.contains(active.name)
+                        ? (e.oppAir ? String.format(", er %.1f hoch", e.oppHeight) : ", er am Boden") : ""));
                 stepStart = e.tick;
                 if (++step >= current.steps.size()) result(true, "", e);
                 else deadline = e.tick + current.steps.get(step).ticks;
@@ -332,6 +445,8 @@ public final class Drills {
         if (!current.trigger.test(e)) return;
         timings.clear();
         worst = 0;
+        flew = false;
+        hitTick = e.tick;
         for (Req r : current.req) {
             if (!r.ok.test(e)) {
                 result(false, r.fail, e);
@@ -351,6 +466,21 @@ public final class Drills {
     }
 
     public static void tick() {
+        // Sobald er nach dem Schlag wieder landet, ist der Versuch vorbei.
+        if (active != null && step >= 0 && AIR.contains(active.name)) {
+            double h = Tracker.opponentHeight();
+            long ms = (Tracker.now() - hitTick) * 50;
+            String next = step == 0 ? "das Obsidian stand" : step == 1 ? "der Kristall stand" : "du gezündet hast";
+            if (h > 0.15) flew = true;
+            else if (flew && h >= 0) {
+                timings.add("er ist nach " + ms + " ms gelandet");
+                result(false, "Er war am Boden, bevor " + next, null);
+                return;
+            } else if (ms > 400) {
+                result(false, "Er ist gar nicht hochgeflogen (am Boden geblieben)", null);
+                return;
+            }
+        }
         if (active != null && current != null && step >= 0 && Tracker.now() > deadline) {
             Step s = current.steps.get(step);
             timings.add("nach " + s.ticks * 50 + " ms kam nichts Passendes");

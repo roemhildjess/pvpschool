@@ -31,13 +31,18 @@ public final class Hud {
         Font font = mc.font;
         List<Line> lines = new ArrayList<>();
         if (Drills.active != null) {
-            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v1.1.0]", 0xFFF0B92B);
+            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v1.4.0]", 0xFFF0B92B);
             add(lines, font, Drills.task(), 0xFFFFFFFF);
-            add(lines, font, Tracker.opponentLine(mc), 0xFF8FC7F0);
-            add(lines, font, (Drills.running() ? "Versuch läuft - " : "") + "Zuletzt: " + Drills.seen, 0xFF8FC7F0);
+            if (c.debug) {
+                add(lines, font, Tracker.opponentLine(mc), 0xFF8FC7F0);
+                add(lines, font, "Zuletzt: " + Drills.seen, 0xFF8FC7F0);
+            }
+            if (Drills.running()) add(lines, font, Drills.progress() + "läuft", 0xFF8FC7F0);
             if (c.feedback && !Drills.feedback.isEmpty()) {
                 add(lines, font, Drills.feedback, Drills.lastOk ? 0xFF6BE35B : 0xFFFF6B5E);
-                for (String d : Drills.detail) add(lines, font, d, 0xFFDDDDDD);
+                for (String d : Drills.detail) {
+                    if (c.debug || !(d.startsWith("Schlag:") || d.startsWith("Deine Eingaben:"))) add(lines, font, d, 0xFFDDDDDD);
+                }
             }
             if (c.mistake && !Drills.topMistake().isEmpty())
                 add(lines, font, "Häufigster Fehler: " + Drills.topMistake(), 0xFFB0C0D0);
@@ -45,7 +50,7 @@ public final class Hud {
             add(lines, font, "Hit Select: 5/10 richtig", 0xFFF0B92B);
             add(lines, font, "FALSCH: Konter zu spät oder ausgeblieben", 0xFFFF6B5E);
         }
-        if (c.inputs && (Drills.active != null || preview)) add(lines, font, "Tasten: " + Tracker.recent(5), 0xFFAAAAAA);
+        if (c.debug && (Drills.active != null || preview)) add(lines, font, "Tasten: " + Tracker.recent(5), 0xFFAAAAAA);
         if (c.analyzer && Analyzer.running) add(lines, font, Analyzer.live(), 0xFF8FC7F0);
         if (lines.isEmpty()) return;
 

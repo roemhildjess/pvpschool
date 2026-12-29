@@ -5,11 +5,13 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -37,6 +39,17 @@ public final class Tracker {
     private static boolean lastSprint;
     private static LivingEntity opponent;
     private static boolean opponentSwinging;
+    private static int opponentHurt;
+    private static long lastWUp = -9999;
+
+    /** Geklickt, aber noch nicht bestätigt, dass wirklich etwas platziert wurde. */
+    private static final class Pending {
+        String what;
+        BlockPos a, b;
+        long until;
+        Set<Integer> known = new HashSet<>();
+    }
+    private static Pending pending;
 
     public static long now() { return System.currentTimeMillis() / 50; }
 
@@ -58,11 +71,19 @@ public final class Tracker {
         e.w = mc.options.keyUp.isDown();
         e.s = mc.options.keyDown.isDown();
         e.use = mc.options.keyUse.isDown();
+        e.strafe = mc.options.keyLeft.isDown() || mc.options.keyRight.isDown();
+        e.sinceWUp = e.tick - lastWUp;
         e.pitch = p.getXRot();
         e.health = p.getHealth();
         e.sinceHit = e.tick - lastHit;
         e.sinceHurt = e.tick - lastHurt;
         e.sinceJump = e.tick - lastJump;
+        if (opponent != null) {
+            e.oppHeight = height(mc, opponent);
+            e.oppAir = e.oppHeight > 0.15;
+            e.oppBlocking = opponent.isBlocking();
+            e.oppDist = p.distanceTo(opponent);
+        }
         return e;
     }
 
@@ -114,6 +135,7 @@ public final class Tracker {
             e.item = eatItem;
             emit(e);
         }
+        confirmPlaced(mc);
         // Stand vor dem nächsten Klick: danach ist der Waffenbalken schon leer.
         lastCharge = p.getAttackStrengthScale(0.5f);
         lastSprint = p.isSprinting();
@@ -146,9 +168,13 @@ public final class Tracker {
                         Ev e = base(mc, Ev.T.USE);
                         if ((e.sword() || e.axe()) && e.offhand.equals("shield")) e.item = "shield";
                         emit(e);
+                        watch(mc, e.item);
                     }
                 }
-                case "key.forward" -> emit(base(mc, down ? Ev.T.W_DOWN : Ev.T.W_UP));
+                case "key.forward" -> {
+                    emit(base(mc, down ? Ev.T.W_DOWN : Ev.T.W_UP));
+                    if (!down) lastWUp = now();
+                }
                 case "key.back" -> emit(base(mc, down ? Ev.T.S_DOWN : Ev.T.S_UP));
                 case "key.jump" -> {
                     if (down) {
@@ -159,6 +185,82 @@ public final class Tracker {
                 default -> { }
             }
         }
+    }
+
+    /** Selbst gemessen: Die Boden-Meldung anderer Wesen kommt auf dem Client ungenau an. */
+    private static double height(Minecraft mc, LivingEntity t) {
+        double h = 0;
+        while (h < 4 && mc.level.noCollision(t, t.getBoundingBox().move(0, -(h + 0.1), 0))) h += 0.1;
+        return h;
+    }
+
+    /** Höhe des aktuellen Gegners, ohne Gegner -1. */
+    public static double opponentHeight() {
+        Minecraft mc = Minecraft.getInstance();
+        return opponent == null || mc.level == null ? -1 : height(mc, opponent);
+    }
+
+    private static String type(Entity en) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(en.getType()).getPath();
+    }
+
+    private static void watch(Minecraft mc, String item) {
+        boolean entity = item.equals("end_crystal") || item.equals("tnt_minecart");
+        boolean block = item.equals("obsidian") || item.equals("cobweb") || item.endsWith("rail")
+                || item.equals("respawn_anchor") || item.equals("lava_bucket") || item.equals("water_bucket");
+        if (!entity && !block) return;
+        Pending p = new Pending();
+        p.what = item.replace("_bucket", "");
+        p.until = now() + 8;
+        if (entity) {
+            for (Entity en : mc.level.entitiesForRendering()) if (type(en).equals(p.what)) p.known.add(en.getId());
+        } else if (mc.hitResult instanceof BlockHitResult hr) {
+            p.a = hr.getBlockPos();
+            p.b = p.a.relative(hr.getDirection());
+            // Stand dort schon so ein Block, ist es keine neue Platzierung.
+            if (isBlock(mc, p.a, p.what)) p.a = null;
+            if (isBlock(mc, p.b, p.what)) p.b = null;
+        } else return;
+        pending = p;
+    }
+
+    private static boolean isBlock(Minecraft mc, BlockPos pos, String what) {
+        return BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock()).getPath().equals(what);
+    }
+
+    private static void confirmPlaced(Minecraft mc) {
+        Pending p = pending;
+        if (p == null) return;
+        double x = 0, y = 0, z = 0;
+        boolean found = false;
+        for (BlockPos pos : new BlockPos[]{p.a, p.b}) {
+            if (!found && pos != null && isBlock(mc, pos, p.what)) {
+                found = true;
+                x = pos.getX() + 0.5;
+                y = pos.getY();
+                z = pos.getZ() + 0.5;
+            }
+        }
+        if (p.a == null && p.b == null) {
+            for (Entity en : mc.level.entitiesForRendering()) {
+                if (!found && !p.known.contains(en.getId()) && type(en).equals(p.what) && mc.player.distanceTo(en) < 7) {
+                    found = true;
+                    x = en.getX();
+                    y = en.getY();
+                    z = en.getZ();
+                }
+            }
+        }
+        if (found) {
+            pending = null;
+            Ev e = base(mc, Ev.T.PLACED);
+            e.item = p.what;
+            if (opponent != null) {
+                double dx = opponent.getX() - x, dz = opponent.getZ() - z;
+                e.near = Math.sqrt(dx * dx + dz * dz);
+            }
+            emit(e);
+        } else if (now() > p.until) pending = null;
     }
 
     /** Gegner: was im Fadenkreuz ist, sonst das Wesen in der Nähe, das deiner Blickrichtung am nächsten ist. */
@@ -179,8 +281,17 @@ public final class Tracker {
                 }
             }
         }
-        if (best != opponent) opponentSwinging = false;
+        // Während eines Versuchs beim selben Gegner bleiben.
+        if (Drills.running() && opponent != null && opponent.isAlive() && mc.player.distanceTo(opponent) < 12) best = opponent;
+        if (best != opponent) {
+            opponentSwinging = false;
+            opponentHurt = best == null ? 0 : best.hurtTime;
+        }
         opponent = best;
+        if (opponent != null) {
+            if (opponent.hurtTime > opponentHurt) emit(base(mc, Ev.T.OPP_HURT));
+            opponentHurt = opponent.hurtTime;
+        }
         if (opponent != null) {
             if (opponent.swinging && !opponentSwinging) emit(base(mc, Ev.T.OPP_SWING));
             opponentSwinging = opponent.swinging;
@@ -195,6 +306,14 @@ public final class Tracker {
 
     private static void attack(Minecraft mc) {
         LocalPlayer p = mc.player;
+        if (mc.hitResult instanceof EntityHitResult c && type(c.getEntity()).equals("end_crystal")) {
+            // Ein Kristall, den man schlägt, ist da: vorher als platziert bestätigen.
+            confirmPlaced(mc);
+            Ev boom = base(mc, Ev.T.BOOM);
+            boom.info = "Kristall gezündet, Gegner " + (boom.oppAir ? "in der Luft" : "am Boden");
+            emit(boom);
+            return;
+        }
         LivingEntity t = opponent;
         boolean spear = id(p.getMainHandItem()).endsWith("_spear");
         boolean inCrosshair = mc.hitResult instanceof EntityHitResult hr && hr.getEntity() == t;
@@ -229,7 +348,7 @@ public final class Tracker {
     public static String opponentLine(Minecraft mc) {
         if (opponent == null || mc.player == null) return "Gegner: keiner in 8 Blöcken";
         return "Gegner: " + opponent.getName().getString() + String.format(", %.1f Blöcke", mc.player.distanceTo(opponent))
-                + (opponent.isBlocking() ? ", SCHILD" : "") + (opponent.onGround() ? "" : ", in der Luft");
+                + (opponent.getY() > mc.player.getY() + 0.6 ? ", über dir" : "") + (opponent.isBlocking() ? ", SCHILD" : "") + (height(mc, opponent) > 0.15 ? String.format(", %.1f hoch in der Luft", height(mc, opponent)) : ", am Boden");
     }
 
     /** Die letzten Tastendrücke mit Abstand zum jeweils vorigen. */

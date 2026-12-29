@@ -273,7 +273,7 @@ public final class Screens {
             change("Ziel: " + c.goal + " Versuche", l, y += 22, () -> c.goal = c.goal >= 30 ? 5 : c.goal + 5);
             change("Position zurücksetzen", r, y, () -> { c.x = 6; c.y = 6; c.scale = 100; });
             toggle("Strenger Modus", c.strict, l, y += 22, () -> c.strict = !c.strict);
-            toggle("Tasten im HUD", c.inputs, r, y, () -> c.inputs = !c.inputs);
+            toggle("Debug-Nachrichten", c.debug, r, y, () -> c.debug = !c.debug);
             back();
         }
 
