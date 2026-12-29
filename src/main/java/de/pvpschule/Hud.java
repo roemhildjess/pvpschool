@@ -31,7 +31,7 @@ public final class Hud {
         Font font = mc.font;
         List<Line> lines = new ArrayList<>();
         if (Drills.active != null) {
-            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v1.4.0]", 0xFFF0B92B);
+            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v2.2.0]", 0xFFF0B92B);
             add(lines, font, Drills.task(), 0xFFFFFFFF);
             if (c.debug) {
                 add(lines, font, Tracker.opponentLine(mc), 0xFF8FC7F0);

@@ -80,7 +80,7 @@ public class PvpSchule implements ClientModInitializer {
                                 }))
                                 .then(literal("stop").executes(c -> {
                                     Analyzer.finish(Minecraft.getInstance(), "Von Hand beendet");
-                                    return open(() -> Screens.report(null));
+                                    return say(c.getSource(), "Analyse beendet. Auswertung im Menü (O).");
                                 }))
                                 .then(literal("modus").then(argument("modus", StringArgumentType.greedyString())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(

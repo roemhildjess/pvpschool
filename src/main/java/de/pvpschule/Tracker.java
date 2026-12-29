@@ -51,6 +51,9 @@ public final class Tracker {
     }
     private static Pending pending;
 
+    /** Das aktuell verfolgte Wesen, kann null sein. */
+    static LivingEntity opponent() { return opponent; }
+
     public static long now() { return System.currentTimeMillis() / 50; }
 
     static String id(ItemStack stack) {
@@ -188,7 +191,7 @@ public final class Tracker {
     }
 
     /** Selbst gemessen: Die Boden-Meldung anderer Wesen kommt auf dem Client ungenau an. */
-    private static double height(Minecraft mc, LivingEntity t) {
+    static double height(Minecraft mc, LivingEntity t) {
         double h = 0;
         while (h < 4 && mc.level.noCollision(t, t.getBoundingBox().move(0, -(h + 0.1), 0))) h += 0.1;
         return h;

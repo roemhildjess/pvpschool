@@ -1,125 +1,364 @@
 package de.pvpschule;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.*;
 
+/** Eigene, flache Oberfläche: gezeichnet wird jedes Bild neu, Klicks treffen die gemerkten Flächen. */
 public final class Screens {
-    /** Gemeinsame Basis: Titel, Zurück, Button-Helfer. */
+    static final int BG = 0xF0101418, PANEL = 0xFF1B2128, HOVER = 0xFF2A333D, ACCENT = 0xFFF0B92B,
+            WHITE = 0xFFFFFFFF, GREY = 0xFF9AA8B6, GREEN = 0xFF5FD068, RED = 0xFFFF6B5E, BLUE = 0xFF7CC4F5;
+
+    private record Area(int x, int y, int w, int h, Runnable action) {}
+
     static abstract class Base extends Screen {
         final Screen parent;
+        private final List<Area> areas = new ArrayList<>();
+        int scroll, maxScroll, left, width0, mouseX, mouseY;
+        private int top, bottom;
 
         Base(String title, Screen parent) {
             super(Component.literal(title));
             this.parent = parent;
         }
 
-        void button(String label, int x, int y, int w, Runnable action) {
-            addRenderableWidget(Button.builder(Component.literal(label), b -> action.run()).bounds(x, y, w, 20).build());
-        }
+        /** Inhalt ab Höhe y zeichnen, Rückgabe: Ende des Inhalts. */
+        abstract int content(GuiGraphicsExtractor g, int y);
+
+        int header() { return 30; }
 
         void open(Screen s) { minecraft.gui.setScreen(s); }
-        void back() { button(parent == null ? "Schließen" : "Zurück", width / 2 - 50, height - 26, 100, this::onClose); }
 
         @Override public void onClose() { minecraft.gui.setScreen(parent); }
         @Override public boolean isPauseScreen() { return false; }
 
-        @Override public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-            super.extractRenderState(ctx, mx, my, delta);
-            ctx.text(font, getTitle(), (width - font.width(getTitle())) / 2, 8, 0xFFF0B92B);
+        @Override public boolean mouseScrolled(double mx, double my, double h, double v) {
+            scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (v * 24)));
+            return true;
+        }
+
+        @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+            for (int i = areas.size() - 1; i >= 0; i--) {
+                Area a = areas.get(i);
+                if (event.x() >= a.x && event.x() < a.x + a.w && event.y() >= a.y && event.y() < a.y + a.h) {
+                    a.action.run();
+                    return true;
+                }
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
+
+        @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+            mouseX = mx;
+            mouseY = my;
+            width0 = Math.min(380, width - 16);
+            left = (width - width0) / 2;
+            g.fill(left - 8, 0, left + width0 + 8, height, BG);
+            super.extractRenderState(g, mx, my, delta);
+            areas.clear();
+            top = header();
+            bottom = height - 6;
+            g.text(font, getTitle(), left + 2, 9, ACCENT);
+            button(g, left + width0 - 56, 3, 56, parent == null ? "Schließen" : "Zurück", PANEL, this::onClose);
+            g.enableScissor(0, top, width, bottom);
+            int end = content(g, top + 2 - scroll);
+            g.disableScissor();
+            maxScroll = Math.max(0, end + scroll - bottom);
+            scroll = Math.min(scroll, maxScroll);
+        }
+
+        private void area(int x, int y, int w, int h, Runnable action) {
+            areas.add(new Area(x, y, w, h, action));
+        }
+
+        /** Weggescrollte Flächen unter der Kopfzeile sind nicht klickbar; die Kopfzeile selbst (y < 22) schon. */
+        private boolean visible(int y, int h) {
+            return y == 3 || y + h > header() + 2 && y < height - 8 && y >= header() - 4;
+        }
+
+        private boolean over(int x, int y, int w, int h) {
+            return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+        }
+
+        void button(GuiGraphicsExtractor g, int x, int y, int w, String label, int color, Runnable action) {
+            boolean hover = over(x, y, w, 18);
+            g.fill(x, y, x + w, y + 18, hover ? HOVER : color);
+            g.fill(x, y + 17, x + w, y + 18, hover ? ACCENT : 0xFF333D48);
+            g.text(font, label, x + (w - font.width(label)) / 2, y + 5, WHITE);
+            if (visible(y, 18)) area(x, y, w, 18, action);
+        }
+
+        /** Klickbare Karte mit Farbstreifen. */
+        void card(GuiGraphicsExtractor g, int x, int y, int w, String title, String sub, int stripe, Runnable action) {
+            boolean hover = action != null && over(x, y, w, 32);
+            g.fill(x, y, x + w, y + 32, hover ? HOVER : PANEL);
+            g.fill(x, y, x + 3, y + 32, stripe);
+            g.text(font, title, x + 9, y + 6, WHITE);
+            g.text(font, clip(sub, w - 14), x + 9, y + 19, GREY);
+            if (action != null && visible(y, 32)) area(x, y, w, 32, action);
+        }
+
+        private String clip(String s, int w) {
+            if (font.width(s) <= w) return s;
+            while (!s.isEmpty() && font.width(s + "...") > w) s = s.substring(0, s.length() - 1);
+            return s + "...";
+        }
+
+        int text(GuiGraphicsExtractor g, String s, int y, int color) {
+            for (FormattedCharSequence line : font.split(Component.literal(s), width0 - 12)) {
+                g.text(font, line, left + 6, y, color);
+                y += 11;
+            }
+            return y;
+        }
+
+        int heading(GuiGraphicsExtractor g, String s, int y) {
+            g.text(font, s, left + 2, y + 6, BLUE);
+            g.fill(left, y + 17, left + width0, y + 18, 0xFF333D48);
+            return y + 24;
+        }
+
+        int bar(GuiGraphicsExtractor g, String label, int value, int y) {
+            g.text(font, label, left + 6, y, WHITE);
+            int x = left + 80, w = width0 - 130;
+            g.fill(x, y, x + w, y + 8, PANEL);
+            if (value >= 0) g.fill(x, y, x + w * value / 100, y + 8, value >= 70 ? GREEN : value >= 45 ? ACCENT : RED);
+            g.text(font, value < 0 ? "-" : value + "", x + w + 8, y, GREY);
+            return y + 13;
         }
     }
 
     public static class Main extends Base {
         public Main() { super("Die PvP-Schule", null); }
 
-        @Override protected void init() {
-            int x = width / 2 - 100, y = 28;
-            button("Alle Techniken + Üben", x, y, 200, () -> open(new Techniques(this)));
-            button("Lernpfad", x, y += 22, 200, () -> open(new Pages(this, "Lernpfad", Store.data.path)));
-            button("Konter: Er macht das, du machst das", x, y += 22, 200, () -> open(new Pages(this, "Konter", Store.data.counters)));
-            button("Wissen", x, y += 22, 200, () -> open(new Pages(this, "Wissen", Store.data.pages)));
-            button("Quiz", x, y += 22, 200, () -> open(new Quiz(this)));
-            button("Letzte Kampf-Analyse", x, y += 22, 200, () -> open(report(this)));
-            button("Letzte Übungsversuche", x, y += 22, 200, () -> open(history(this)));
-            button("HUD-Einstellungen", x, y += 22, 200, () -> open(new HudSettings(this)));
-            back();
+        @Override int content(GuiGraphicsExtractor g, int y) {
+            int w = (width0 - 6) / 2, right = left + w + 6;
+            if (Drills.active != null) {
+                card(g, left, y, width0, "■ Übung beenden", Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig", RED, Drills::stop);
+                y += 36;
+            }
+            if (Analyzer.running) {
+                card(g, left, y, width0, "■ Kampf-Analyse beenden und auswerten", Analyzer.live(), RED, () -> {
+                    Analyzer.finish(Minecraft.getInstance(), "Von Hand beendet");
+                });
+            } else {
+                card(g, left, y, width0, "▶ 1v1-Analyse starten", "Beobachtet dich und deinen Gegner bis Sieg oder Niederlage", GREEN, () -> {
+                    Analyzer.start(true);
+                    minecraft.gui.setScreen(null);
+                });
+            }
+            y += 36;
+            card(g, left, y, w, "Techniken", "Alle Techniken mit Üben", ACCENT, () -> open(new Techniques(this)));
+            card(g, right, y, w, "Mein Lernplan", "Pro Modus, aus deinen Kämpfen", ACCENT, () -> open(new PlanScreen(this)));
+            y += 36;
+            card(g, left, y, w, "Letzte Auswertung", Analyzer.last == null ? "Noch kein Kampf" : Analyzer.last.headline, BLUE, () -> open(report(this)));
+            card(g, right, y, w, "Übungsversuche", Drills.history.size() + " gespeichert", BLUE, () -> open(history(this)));
+            y += 36;
+            card(g, left, y, w, "Konter", "Er macht das, du machst das", GREY, () -> open(new Pages(this, "Konter", Store.data.counters)));
+            card(g, right, y, w, "Wissen", "Items, Fehler, Wörterbuch", GREY, () -> open(new Pages(this, "Wissen", Store.data.pages)));
+            y += 36;
+            card(g, left, y, w, "Quiz", "Teste dein Wissen", GREY, () -> open(new Quiz(this)));
+            card(g, right, y, w, "Einstellungen", "HUD, Debug, Analyse", GREY, () -> open(new HudSettings(this)));
+            return y + 36;
         }
     }
 
-    public static Screen report(Screen parent) {
-        List<String> lines = Analyzer.report.isEmpty()
-                ? List.of("Noch keine Analyse | Kämpfe gegen einen Spieler oder nutze /pvp analyse start")
-                : Analyzer.report;
-        return new TextView(parent, "Kampf-Analyse", lines, null);
+    public static Screen report(Screen parent) { return new ReportScreen(parent); }
+
+    static class ReportScreen extends Base {
+        private int tab;
+
+        ReportScreen(Screen parent) { super("Kampf-Auswertung", parent); }
+
+        @Override int content(GuiGraphicsExtractor g, int y) {
+            Analyzer.Report r = Analyzer.last;
+            if (r == null) return text(g, "Noch keine Auswertung. Starte im Menü die 1v1-Analyse.", y + 6, WHITE);
+            y = text(g, r.headline, y, ACCENT) + 4;
+            String[] tabs = {"Fehler", "Modus", "Vergleich", "Verlauf", "Konter"};
+            int w = (width0 - 12) / 5;
+            for (int i = 0; i < 5; i++) {
+                int n = i;
+                button(g, left + i * (w + 3), y, w, tabs[i], tab == i ? HOVER : PANEL, () -> { tab = n; scroll = 0; });
+            }
+            y += 24;
+            if (tab == 0) {
+                for (int i = 0; i < 6; i++) y = bar(g, Stats.CATEGORIES[i], r.scores[i], y);
+                y = heading(g, r.problems.isEmpty() ? "Keine groben Fehler erkannt" : "Das lief falsch (klicken zum Üben)", y);
+                int number = 1;
+                for (Analyzer.Problem p : r.problems) {
+                    String level = p.severity() == 3 ? " (wichtig)" : p.severity() == 2 ? " (mittel)" : " (klein)";
+                    y = text(g, number++ + ". " + p.title() + level, y, p.severity() == 3 ? RED : ACCENT);
+                    y = text(g, p.text(), y, WHITE);
+                    y = text(g, "Besser: " + p.fix(), y, GREEN) + 2;
+                    button(g, left + 6, y, width0 - 12, "Üben: " + p.technique(), PANEL, () -> practise(p.technique()));
+                    y += 24;
+                }
+                if (!r.strengths.isEmpty()) {
+                    y = heading(g, "Das war gut", y);
+                    for (String s : r.strengths) y = text(g, "✔ " + s, y, GREEN) + 2;
+                    y += 4;
+                }
+                button(g, left, y, width0, "Lernplan für " + r.mode + " ansehen", PANEL, () -> open(new PlanScreen(this)));
+                y += 22;
+            } else if (tab == 1) {
+                for (String s : r.details) y = s.contains(":") ? text(g, s, y, WHITE) + 3 : heading(g, s, y);
+            } else if (tab == 2) {
+                y = row(g, "", "Du", r.opponent, y, GREY);
+                for (Analyzer.Row row : r.rows) y = row(g, row.label(), row.mine(), row.theirs(), y, WHITE);
+                y = text(g, "~ = geschätzt, - = nicht messbar", y + 4, GREY);
+            } else {
+                for (String s : tab == 3 ? r.timeline : r.counters) y = text(g, s, y, WHITE) + 3;
+            }
+            return y;
+        }
+
+        private int row(GuiGraphicsExtractor g, String a, String b, String c, int y, int color) {
+            g.fill(left, y - 2, left + width0, y + 10, PANEL);
+            g.text(font, a, left + 6, y, color);
+            g.text(font, b, left + width0 / 2, y, GREEN);
+            g.text(font, c, left + width0 * 3 / 4, y, RED);
+            return y + 14;
+        }
+    }
+
+    static void practise(String name) {
+        Store.Tech t = Store.find(name);
+        if (t == null) return;
+        Drills.start(t);
+        Minecraft.getInstance().gui.setScreen(null);
+    }
+
+    static class PlanScreen extends Base {
+        private static int mode = -1;
+
+        PlanScreen(Screen parent) {
+            super("Mein Lernplan", parent);
+            if (mode < 0 || Analyzer.last != null) {
+                String wanted = Analyzer.last != null ? Analyzer.last.mode : "Sword";
+                mode = Math.max(0, List.of(Stats.MODES).indexOf(wanted));
+            }
+        }
+
+        @Override int content(GuiGraphicsExtractor g, int y) {
+            int w = (width0 - 15) / 6;
+            for (int i = 0; i < Stats.MODES.length; i++) {
+                int n = i;
+                button(g, left + (i % 6) * (w + 3), y + (i / 6) * 21, w, Stats.MODES[i], mode == i ? HOVER : PANEL, () -> { mode = n; scroll = 0; });
+            }
+            y += 44;
+            String name = Stats.MODES[mode];
+            List<Stats.Fight> list = Stats.recent(name);
+            long wins = list.stream().filter(f -> f.result.equals("Sieg")).count();
+            y = text(g, list.isEmpty() ? "Noch keine Kämpfe in " + name + ". Der Plan zeigt die Grundlagen."
+                    : "Letzte " + list.size() + " Kämpfe, " + wins + " Siege", y, GREY) + 3;
+            if (!list.isEmpty()) {
+                for (int i = 0; i < 6; i++) y = bar(g, Stats.CATEGORIES[i], Stats.average(list, i), y);
+            }
+            y = heading(g, "Als Nächstes üben", y);
+            List<Stats.Task> plan = Stats.plan(name);
+            if (plan.isEmpty()) y = text(g, "Alles abgehakt. Kämpfe weiter, dann kommen neue Aufgaben.", y, GREEN);
+            int n = 1;
+            for (Stats.Task t : plan) {
+                Integer best = Store.cfg.best.get(t.tech().name);
+                String title = n++ + ". " + t.tech().name + (best == null ? "" : "  (Bestwert " + best + " %)");
+                card(g, left, y, width0, title, t.reason(), t.reason().startsWith("Schwäche") ? RED : ACCENT, () -> open(detail(this, t.tech())));
+                y += 36;
+            }
+            List<String> path = Store.data.path.get(name);
+            if (path != null) {
+                y = heading(g, "Lernpfad " + name, y);
+                for (String s : path) y = text(g, "• " + s, y, WHITE) + 2;
+            }
+            return y;
+        }
+    }
+
+    static class Techniques extends Base {
+        private static String mode = "Sword", query = "";
+
+        Techniques(Screen parent) { super("Techniken", parent); }
+
+        @Override int header() { return 52; }
+
+        @Override protected void init() {
+            int w = Math.min(380, width - 16);
+            EditBox search = new EditBox(font, (width - w) / 2, 28, w, 18, Component.literal("Suche"));
+            search.setValue(query);
+            search.setHint(Component.literal("Suchen..."));
+            search.setResponder(s -> { query = s; scroll = 0; });
+            addRenderableWidget(search);
+        }
+
+        @Override int content(GuiGraphicsExtractor g, int y) {
+            List<String> modes = Store.data.tech.stream().map(t -> t.mode).distinct().toList();
+            button(g, left, y, width0, "Modus: " + mode + "  (klicken zum Wechseln)", PANEL, () -> {
+                mode = modes.get((modes.indexOf(mode) + 1) % modes.size());
+                query = "";
+                scroll = 0;
+                rebuildWidgets();
+            });
+            y += 24;
+            String q = query.toLowerCase(Locale.ROOT);
+            for (Store.Tech t : Store.data.tech) {
+                if (q.isEmpty() ? !t.mode.equals(mode) : !(t.name + " " + t.text).toLowerCase(Locale.ROOT).contains(q)) continue;
+                boolean known = Store.cfg.known.contains(t.name);
+                card(g, left, y, width0, (known ? "✔ " : "") + t.name, (Drills.hasRule(t.name) ? "Automatisch: " : "Selbst zählen: ") + t.text,
+                        known ? GREEN : Drills.hasRule(t.name) ? ACCENT : GREY, () -> open(detail(this, t)));
+                y += 36;
+            }
+            return y;
+        }
+    }
+
+    static Screen detail(Screen parent, Store.Tech tech) {
+        return new Base(tech.name, parent) {
+            @Override int content(GuiGraphicsExtractor g, int y) {
+                int w = (width0 - 6) / 2;
+                button(g, left, y, w, "▶ Üben", PANEL, () -> practise(tech.name));
+                boolean known = Store.cfg.known.contains(tech.name);
+                button(g, left + w + 6, y, w, known ? "✔ Kann ich" : "Als gekonnt markieren", PANEL, () -> {
+                    if (!Store.cfg.known.remove(tech.name)) Store.cfg.known.add(tech.name);
+                    Store.save();
+                });
+                y = heading(g, "So geht's", y + 20);
+                y = text(g, tech.text, y, WHITE) + 3;
+                if (!tech.warn.isEmpty()) y = text(g, "Vorsicht: " + tech.warn, y, RED) + 3;
+                int i = 1;
+                for (String s : tech.steps.split(";")) {
+                    String[] p = s.split("=", 2);
+                    if (p.length == 2) y = text(g, i++ + ". " + (p[0].isEmpty() ? "" : "[" + p[0] + "] ") + p[1], y, WHITE) + 3;
+                }
+                Integer best = Store.cfg.best.get(tech.name);
+                if (best != null) y = text(g, "Dein Bestwert: " + best + " %", y, GREEN);
+                return y;
+            }
+        };
     }
 
     public static Screen history(Screen parent) {
-        List<String> lines = Drills.history.isEmpty() ? List.of("Noch keine Versuche | Starte eine Übung.") : Drills.history;
-        return new TextView(parent, "Letzte Übungsversuche (neueste oben)", lines, null);
+        return lines(parent, "Übungsversuche", Drills.history.isEmpty()
+                ? List.of("Noch keine Versuche. Starte eine Übung.") : Drills.history);
     }
 
-    /** Scrollbarer Component. Zeilen im Format "Titel | Inhalt". */
-    static class TextView extends Base {
-        private final List<String> lines;
-        private final Store.Tech tech;
-        private int scroll, max;
-
-        TextView(Screen parent, String title, List<String> lines, Store.Tech tech) {
-            super(title, parent);
-            this.lines = lines;
-            this.tech = tech;
-        }
-
-        @Override protected void init() {
-            if (tech == null) {
-                back();
-                return;
-            }
-            int y = height - 26, x = width / 2 - 154;
-            button("Üben", x, y, 100, () -> {
-                Drills.start(tech);
-                minecraft.gui.setScreen(null);
-            });
-            button(Store.cfg.known.contains(tech.name) ? "✔ Kann ich" : "Kann ich?", x + 104, y, 100, () -> {
-                if (!Store.cfg.known.remove(tech.name)) Store.cfg.known.add(tech.name);
-                Store.save();
-                rebuildWidgets();
-            });
-            button("Zurück", x + 208, y, 100, this::onClose);
-        }
-
-        @Override public boolean mouseScrolled(double mx, double my, double h, double v) {
-            scroll = Math.max(0, Math.min(max, scroll - (int) (v * 22)));
-            return true;
-        }
-
-        @Override public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-            super.extractRenderState(ctx, mx, my, delta);
-            int w = Math.min(360, width - 20), x = (width - w) / 2, top = 24, bottom = height - 32, y = top - scroll;
-            ctx.enableScissor(0, top, width, bottom);
-            for (String line : lines) {
-                String[] part = line.split("\\|", 2);
-                for (int i = 0; i < part.length; i++) {
-                    int color = i == 0 && part.length > 1 ? 0xFF8FC7F0 : 0xFFFFFFFF;
-                    for (FormattedCharSequence t : font.split(Component.literal(part[i].trim()), w)) {
-                        ctx.text(font, t, x, y, color);
-                        y += 11;
-                    }
+    private static Screen lines(Screen parent, String title, List<String> lines) {
+        return new Base(title, parent) {
+            @Override int content(GuiGraphicsExtractor g, int y) {
+                for (String line : lines) {
+                    String[] part = line.split("\\|", 2);
+                    if (part.length == 2) y = text(g, part[0].trim(), y + 2, BLUE);
+                    y = text(g, part[part.length - 1].trim(), y, WHITE) + 5;
                 }
-                y += 5;
+                return y;
             }
-            ctx.disableScissor();
-            max = Math.max(0, y + scroll - bottom);
-        }
+        };
     }
 
-    /** Auswahlliste von Textseiten. */
     static class Pages extends Base {
         private final Map<String, List<String>> pages;
 
@@ -128,82 +367,13 @@ public final class Screens {
             this.pages = pages;
         }
 
-        @Override protected void init() {
-            int i = 0;
+        @Override int content(GuiGraphicsExtractor g, int y) {
             for (var e : pages.entrySet()) {
-                button(e.getKey(), width / 2 - 154 + (i % 2) * 156, 28 + (i / 2) * 22, 152, () -> {
-                    List<String> lines = e.getValue().stream().map(s -> s.replace("=", " | ")).toList();
-                    open(new TextView(this, e.getKey(), lines, null));
-                });
-                i++;
+                button(g, left, y, width0, e.getKey(), PANEL, () ->
+                        open(lines(this, e.getKey(), e.getValue().stream().map(s -> s.replace("=", " | ")).toList())));
+                y += 22;
             }
-            back();
-        }
-    }
-
-    static class Techniques extends Base {
-        private static String mode = "Sword", query = "";
-        private static int page;
-        private final List<Button> rows = new ArrayList<>();
-
-        Techniques(Screen parent) { super("Alle Techniken (● = automatisch erkannt nach Start)", parent); }
-
-        @Override protected void init() {
-            List<String> modes = Store.data.tech.stream().map(t -> t.mode).distinct().toList();
-            button("Modus: " + mode, width / 2 - 154, 24, 152, () -> {
-                mode = modes.get((modes.indexOf(mode) + 1) % modes.size());
-                page = 0;
-                query = "";
-                rebuildWidgets();
-            });
-            EditBox search = new EditBox(font, width / 2 + 2, 24, 152, 20, Component.literal("Suche"));
-            search.setValue(query);
-            search.setHint(Component.literal("Suchen..."));
-            search.setResponder(s -> {
-                query = s;
-                page = 0;
-                fill();
-            });
-            addRenderableWidget(search);
-            rows.clear();
-            button("<", width / 2 - 154, height - 26, 40, () -> { page--; fill(); });
-            button(">", width / 2 + 114, height - 26, 40, () -> { page++; fill(); });
-            back();
-            fill();
-        }
-
-        private void fill() {
-            rows.forEach(this::removeWidget);
-            rows.clear();
-            String q = query.toLowerCase(Locale.ROOT);
-            List<Store.Tech> list = Store.data.tech.stream()
-                    .filter(t -> q.isEmpty() ? t.mode.equals(mode) : (t.name + " " + t.text).toLowerCase(Locale.ROOT).contains(q))
-                    .toList();
-            int per = Math.max(2, (height - 80) / 22) * 2;
-            int pages = Math.max(1, (list.size() + per - 1) / per);
-            page = Math.floorMod(page, pages);
-            for (int i = page * per; i < Math.min(list.size(), (page + 1) * per); i++) {
-                Store.Tech t = list.get(i);
-                int n = i - page * per;
-                String label = (Drills.hasRule(t.name) ? "● " : "") + (Store.cfg.known.contains(t.name) ? "✔ " : "") + t.name;
-                Button b = Button.builder(Component.literal(label), x -> open(detail(this, t)))
-                        .bounds(width / 2 - 154 + (n % 2) * 156, 48 + (n / 2) * 22, 152, 20).build();
-                rows.add(addRenderableWidget(b));
-            }
-        }
-
-        private static Screen detail(Screen parent, Store.Tech t) {
-            List<String> l = new ArrayList<>();
-            l.add("So geht's | " + t.text);
-            if (!t.warn.isEmpty()) l.add("Vorsicht | " + t.warn);
-            int i = 1;
-            for (String s : t.steps.split(";")) {
-                String[] p = s.split("=", 2);
-                if (p.length == 2) l.add("Schritt " + i++ + (p[0].isEmpty() ? "" : " [" + p[0] + "]") + " | " + p[1]);
-            }
-            Integer best = Store.cfg.best.get(t.name);
-            if (best != null) l.add("Bestwert | " + best + " %");
-            return new TextView(parent, t.name + " (" + t.mode + ")", l, t);
+            return y;
         }
     }
 
@@ -213,85 +383,69 @@ public final class Screens {
 
         Quiz(Screen parent) { super("Quiz", parent); }
 
-        @Override protected void init() {
+        @Override int content(GuiGraphicsExtractor g, int y) {
             if (index >= Store.data.quiz.size()) {
-                button("Nochmal", width / 2 - 100, 100, 200, () -> { index = points = 0; answer = ""; rebuildWidgets(); });
-            } else {
-                String[] q = Store.data.quiz.get(index).split("\\|");
-                List<String> options = new ArrayList<>(List.of(q[2], q[3], q[4]));
-                Collections.shuffle(options, new Random(index * 31L + 7));
-                int y = 80;
-                for (String o : options) {
-                    button(o, width / 2 - 100, y, 200, () -> {
-                        boolean right = o.equals(q[2]);
-                        if (right) points++;
-                        answer = (right ? "Richtig! " : "Falsch, richtig: " + q[2] + ". ") + q[5];
-                        index++;
-                        rebuildWidgets();
-                    });
-                    y += 24;
-                }
+                y = text(g, "Fertig: " + points + " von " + index + " richtig", y + 8, ACCENT);
+                button(g, left, y + 8, width0, "Nochmal", PANEL, () -> { index = points = 0; answer = ""; });
+                return y + 30;
             }
-            back();
-        }
-
-        @Override public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-            super.extractRenderState(ctx, mx, my, delta);
-            String question = index < Store.data.quiz.size()
-                    ? (index + 1) + "/" + Store.data.quiz.size() + ": " + Store.data.quiz.get(index).split("\\|")[1]
-                    : "Fertig: " + points + " von " + index + " richtig";
-            draw(ctx, question, 40, 0xFFFFFFFF);
-            draw(ctx, answer, 160, 0xFF8FC7F0);
-        }
-
-        private void draw(GuiGraphicsExtractor ctx, String s, int y, int color) {
-            for (FormattedCharSequence t : font.split(Component.literal(s), Math.min(360, width - 20))) {
-                ctx.text(font, t, (width - font.width(t)) / 2, y, color);
-                y += 11;
+            String[] q = Store.data.quiz.get(index).split("\\|");
+            y = text(g, (index + 1) + "/" + Store.data.quiz.size() + ": " + q[1], y + 6, WHITE) + 6;
+            List<String> options = new ArrayList<>(List.of(q[2], q[3], q[4]));
+            Collections.shuffle(options, new Random(index * 31L + 7));
+            for (String o : options) {
+                button(g, left, y, width0, o, PANEL, () -> {
+                    boolean right = o.equals(q[2]);
+                    if (right) points++;
+                    answer = (right ? "Richtig! " : "Falsch, richtig: " + q[2] + ". ") + q[5];
+                    index++;
+                });
+                y += 22;
             }
+            return text(g, answer, y + 6, BLUE);
         }
     }
 
     public static class HudSettings extends Base {
-        public HudSettings(Screen parent) { super("HUD-Einstellungen", parent); }
+        public HudSettings(Screen parent) { super("Einstellungen", parent); }
 
-        @Override protected void init() {
+        @Override int content(GuiGraphicsExtractor g, int y) {
             Store.Config c = Store.cfg;
-            int l = width / 2 - 154, r = width / 2 + 2, y = height / 2 - 84;
-            toggle("HUD", c.hud, l, y, () -> c.hud = !c.hud);
-            toggle("Hintergrund", c.background, r, y, () -> c.background = !c.background);
-            toggle("Fehlerhinweis", c.feedback, l, y += 22, () -> c.feedback = !c.feedback);
-            toggle("Häufigster Fehler", c.mistake, r, y, () -> c.mistake = !c.mistake);
-            toggle("Analyse-Zeile", c.analyzer, l, y += 22, () -> c.analyzer = !c.analyzer);
-            toggle("Auto-Analyse", c.autoAnalyze, r, y, () -> c.autoAnalyze = !c.autoAnalyze);
-            change("← Links", l, y += 22, () -> c.x = Math.max(0, c.x - 10));
-            change("Rechts →", r, y, () -> c.x = Math.min(width - 40, c.x + 10));
-            change("↑ Hoch", l, y += 22, () -> c.y = Math.max(0, c.y - 10));
-            change("↓ Runter", r, y, () -> c.y = Math.min(height - 20, c.y + 10));
-            change("Kleiner (" + c.scale + " %)", l, y += 22, () -> c.scale = Math.max(50, c.scale - 10));
-            change("Größer", r, y, () -> c.scale = Math.min(200, c.scale + 10));
-            change("Ziel: " + c.goal + " Versuche", l, y += 22, () -> c.goal = c.goal >= 30 ? 5 : c.goal + 5);
-            change("Position zurücksetzen", r, y, () -> { c.x = 6; c.y = 6; c.scale = 100; });
-            toggle("Strenger Modus", c.strict, l, y += 22, () -> c.strict = !c.strict);
-            toggle("Debug-Nachrichten", c.debug, r, y, () -> c.debug = !c.debug);
-            back();
+            int w = (width0 - 6) / 2, r = left + w + 6;
+            toggle(g, "HUD", c.hud, left, y, w, () -> c.hud = !c.hud);
+            toggle(g, "Hintergrund", c.background, r, y, w, () -> c.background = !c.background);
+            toggle(g, "Debug-Nachrichten", c.debug, left, y += 22, w, () -> c.debug = !c.debug);
+            toggle(g, "Strenger Modus", c.strict, r, y, w, () -> c.strict = !c.strict);
+            toggle(g, "Fehlerhinweis", c.feedback, left, y += 22, w, () -> c.feedback = !c.feedback);
+            toggle(g, "Häufigster Fehler", c.mistake, r, y, w, () -> c.mistake = !c.mistake);
+            toggle(g, "Analyse-Zeile", c.analyzer, left, y += 22, w, () -> c.analyzer = !c.analyzer);
+            toggle(g, "Auto-Analyse", c.autoAnalyze, r, y, w, () -> c.autoAnalyze = !c.autoAnalyze);
+            change(g, "Ziel: " + c.goal + " Versuche", left, y += 22, width0, () -> c.goal = c.goal >= 30 ? 5 : c.goal + 5);
+            y = heading(g, "HUD-Position und Größe", y + 18);
+            change(g, "← Links", left, y, w, () -> c.x = Math.max(0, c.x - 10));
+            change(g, "Rechts →", r, y, w, () -> c.x = Math.min(width - 40, c.x + 10));
+            change(g, "↑ Hoch", left, y += 22, w, () -> c.y = Math.max(0, c.y - 10));
+            change(g, "↓ Runter", r, y, w, () -> c.y = Math.min(height - 20, c.y + 10));
+            change(g, "Kleiner (" + c.scale + " %)", left, y += 22, w, () -> c.scale = Math.max(50, c.scale - 10));
+            change(g, "Größer", r, y, w, () -> c.scale = Math.min(200, c.scale + 10));
+            change(g, "Zurücksetzen", left, y += 22, width0, () -> { c.x = 6; c.y = 6; c.scale = 100; });
+            return y + 22;
         }
 
-        private void toggle(String label, boolean on, int x, int y, Runnable action) {
-            change(label + ": " + (on ? "an" : "aus"), x, y, action);
+        private void toggle(GuiGraphicsExtractor g, String label, boolean on, int x, int y, int w, Runnable action) {
+            change(g, label + ": " + (on ? "§aan" : "§caus"), x, y, w, action);
         }
 
-        private void change(String label, int x, int y, Runnable action) {
-            button(label, x, y, 152, () -> {
+        private void change(GuiGraphicsExtractor g, String label, int x, int y, int w, Runnable action) {
+            button(g, x, y, w, label, PANEL, () -> {
                 action.run();
                 Store.save();
-                rebuildWidgets();
             });
         }
 
-        @Override public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-            super.extractRenderState(ctx, mx, my, delta);
-            Hud.render(ctx, true);
+        @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+            super.extractRenderState(g, mx, my, delta);
+            Hud.render(g, true);
         }
     }
 }
