@@ -1,5 +1,5 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.19.4' }
-version = '2.4.0'
+version = '3.3.0'
 group = 'de.pvpschule'
 base { archivesName = 'pvpschule' }
 dependencies {
