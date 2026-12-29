@@ -13,15 +13,16 @@ import java.util.*;
 public final class Analyzer {
     public record Row(String label, String mine, String theirs) {}
     /** fix = konkreter Verbesserungsschritt, severity 3 = zuerst ändern. */
-    public record Problem(String title, String text, String fix, String technique, int severity) {}
+    public record Problem(String title, String text, String fix, List<String> techniques, int severity) {}
 
     public static class Report {
         public String headline = "", mode = "Sword", opponent = "", result = "", date = "", time = "";
         public int[] scores = new int[6];
         public final List<Row> rows = new ArrayList<>();
         public final List<Problem> problems = new ArrayList<>();
-        public final List<String> timeline = new ArrayList<>(), counters = new ArrayList<>(),
-                details = new ArrayList<>(), strengths = new ArrayList<>();
+        public final List<Moves.Move> moves = new ArrayList<>();
+        public final List<String> timeline = new ArrayList<>(),
+                details = new ArrayList<>(), strengths = new ArrayList<>(), next = new ArrayList<>();
     }
 
     public static boolean running;
@@ -77,6 +78,7 @@ public final class Analyzer {
         myHealth = oppHealth = -1;
         myTotems = -1;
         oppHadTotem = false;
+        Moves.reset();
     }
 
     public static String live() {
@@ -93,6 +95,7 @@ public final class Analyzer {
             target = p.getUUID();
             targetName = p.getName().getString();
             note("Kampf gegen " + targetName);
+            Extra.announce(targetName);
         }
     }
 
@@ -103,6 +106,7 @@ public final class Analyzer {
         }
         if (!e.item.isEmpty()) seen.add(e.item);
         observe(e);
+        Moves.on(e);
         switch (e.type) {
             case HIT -> {
                 lock();
@@ -112,6 +116,7 @@ public final class Analyzer {
                 hitDistSum += e.dist;
                 oppCombo = 0;
                 bestCombo = Math.max(bestCombo, ++combo);
+                if (combo == 3) inc("combos");
                 if (combo == 4) note("Starke Phase: 4 Treffer in Folge");
                 if (e.charge < 0.85f && !e.item.equals("mace")) weak++;
                 if (e.sprintHit()) sprint++;
@@ -131,6 +136,7 @@ public final class Analyzer {
                 if (e.item.equals("mace") && e.falling) slams++;
             }
             case MISS -> {
+                if (e.info.startsWith("Block")) break;
                 // Klicks zählen nur im Kampf, nicht beim Abbauen danach.
                 if (e.tick - lastAction < 60) {
                     misses++;
@@ -211,7 +217,11 @@ public final class Analyzer {
                 }
                 if (e.item.endsWith("_spear")) inc("jabMiss");
             }
-            case HURT -> hurtAt = t;
+            case HURT -> {
+                hurtAt = t;
+                if (e.oppDist > 6) inc("farHits");
+                if (e.behind) inc("backHits");
+            }
             case W_UP, S_DOWN -> {
                 if (t - myHitAt <= 10) {
                     inc("resets");
@@ -255,7 +265,10 @@ public final class Analyzer {
     }
 
     public static void tick(Minecraft mc) {
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) {
+            running = false;
+            return;
+        }
         if (!running) return;
         ticks++;
         if (ticks % 20 == 1) {
@@ -272,7 +285,10 @@ public final class Analyzer {
         for (Player p : mc.level.players()) {
             if (target != null && p.getUUID().equals(target)) opp = p;
         }
-        if (opp != null) watch(mc, opp);
+        if (opp != null) {
+            watch(mc, opp);
+            Moves.tick(mc, opp);
+        }
         vitals(mc, opp);
 
         if (!mc.player.isAlive()) finish(mc, "Niederlage");
@@ -287,6 +303,7 @@ public final class Analyzer {
         float mine = mc.player.getHealth();
         if (myHealth >= 0 && mine < myHealth) {
             sum("damageTaken", Math.round((myHealth - mine) * 10));
+            Moves.damage(Math.round((myHealth - mine) * 10));
             if (t - boomAt <= 6) sum("selfBoom", Math.round((myHealth - mine) * 10));
         }
         myHealth = mine;
@@ -362,7 +379,7 @@ public final class Analyzer {
         if (has("cobweb")) return "DSMP";
         boolean neth = seen.stream().anyMatch(s -> s.startsWith("netherite_"));
         if (has("splash_potion")) return neth ? "Neth Pot" : "Pot";
-        if (has("ender_pearl") && (has("totem_of_undying") || has("experience_bottle"))) return "SMP";
+        if (has("ender_pearl") && (has("totem_of_undying") || has("experience_bottle") || neth && has("golden_apple"))) return "SMP";
         boolean axe = seen.stream().anyMatch(s -> s.endsWith("_axe") && !s.endsWith("pickaxe"));
         if (axe && has("shield")) return "Axe";
         return "Sword";
@@ -392,8 +409,8 @@ public final class Analyzer {
         };
     }
 
-    private static Problem prob(String title, String text, String fix, String technique, int severity) {
-        return new Problem(title, text, fix, technique, severity);
+    private static Problem prob(String title, String text, String fix, int severity, List<String> techniques) {
+        return new Problem(title, text, fix, techniques, severity);
     }
 
     private static String hearts(int tenths) { return String.format("%.1f", tenths / 20.0); }
@@ -401,7 +418,10 @@ public final class Analyzer {
     public static void finish(Minecraft mc, String end) {
         if (!running) return;
         running = false;
-        if (hits + oppHits < 3) return;
+        if (hits + oppHits < 3) {
+            Extra.say("Kampf zu kurz für eine Auswertung (unter 3 Treffer).");
+            return;
+        }
         mode = forcedMode != null ? forcedMode : detect();
         long seconds = Math.max(1, (Tracker.now() - start) / 20);
         int swings = hits + misses, acc = pct(hits, swings);
@@ -410,6 +430,7 @@ public final class Analyzer {
         // Heil-Tipps nur, wenn du überhaupt etwas zum Heilen dabeihattest.
         boolean canHeal = !Stats.noHealing(mode) && (has("golden_apple") || has("splash_potion"));
 
+        Archive.data();
         Report r = new Report();
         r.mode = mode;
         r.result = end;
@@ -452,7 +473,7 @@ public final class Analyzer {
         r.details.add("Abstand im Schnitt: " + (ticks == 0 ? "-" : String.format("%.1f", distSum / ticks)));
 
         // Fehler in jedem Modus
-        if (c("missFar") >= 4) p.add(prob("Zu früh geklickt", c("missFar") + " Schläge außer Reichweite.", "Klick erst, wenn er deutlich im Nahbereich ist. Zähl innerlich: nah genug, dann ein Klick.", "Pick Hit", 2));
+        if (c("missFar") >= 2) p.add(prob("Zu früh geklickt", c("missFar") + " Schläge außer Reichweite (über 3 Blöcke).", "Erst klicken, wenn er nah genug ist. Mit W und S um 3 Blöcke pendeln, bis du das Maß im Gefühl hast.", c("missFar") >= 5 ? 3 : 2, Recommend.pick(mode, 4, "range")));
         String aim = "Tracking";
         int most = 0;
         StringBuilder why = new StringBuilder();
@@ -465,20 +486,30 @@ public final class Analyzer {
                 aim = type;
             }
         }
-        if (c("missAim") >= 3) p.add(prob("Am Ziel vorbei", c("missAim") + " Schläge neben ihm" + (why.length() == 0 ? "." : ": " + why + "."), aimFix(aim), "Aim: " + aim, c("missAim") >= 6 ? 3 : 2));
-        if (hits >= 4 && pct(weak, hits) > 25) p.add(prob("Schwache Treffer", weak + " von " + hits + " ohne vollen Balken.", "Nach jedem Klick auf den Balken warten. Nicht spammen.", "Hit Select", 3));
-        if (melee && hits >= 5 && special < 50) p.add(prob("Kaum Sprint-Treffer und Crits", "Nur " + special + " % deiner Treffer haben Rückstoß oder Extraschaden.", "Nach jedem Treffer W kurz lösen und neu drücken.", "W-Tap", 3));
-        if (melee && hits >= 6 && c("resets") * 3 < hits) p.add(prob("Sprint nicht zurückgesetzt", "Nur " + c("resets") + " Resets bei " + hits + " Treffern.", "W-Tap oder S-Tap direkt im Moment des Treffers.", "W-Tap", 2));
-        if (melee && hits >= 8 && crits == 0) p.add(prob("Kein einziger Crit", "Du hast nie fallend getroffen.", "Nach seinem Treffer springen und beim Fallen schlagen.", "Standard-Crit", 2));
-        if (oppHits >= 5 && jumpResets * 4 < oppHits) p.add(prob("Kaum Jump Resets", jumpResets + " bei " + oppHits + " kassierten Treffern.", "Beim roten Aufleuchten springen, Leertaste nicht gedrückt halten.", "Jump Reset", 2));
-        if (oppBestCombo >= 4) p.add(prob("In Combos gefangen", "Er traf dich " + oppBestCombo + "x in Folge.", "Spätestens beim 3. Treffer: S halten, Jump Reset, dann zur Seite raus.", "S-Crit", 3));
-        if (reaction > 450) p.add(prob("Später Konter", "Im Schnitt " + reaction + " ms nach seinem Treffer.", "Fadenkreuz auf ihm lassen und direkt beim Aufleuchten klicken.", "Aim: Reaktions-Flick", 1));
-        if (firstHit == 2) p.add(prob("Ersten Treffer verloren", "Er hat den Kampf eröffnet.", "Mit Sprint-Treffer am Reichweitenrand rein oder bewusst kontern.", "Hit Select", 1));
-        if (c("closeTicks") > 100 && strafe < 20 && !mode.equals("Crystal")) p.add(prob("Kaum gestraft", "Nur " + strafe + " % der Nahkampfzeit mit A oder D.", "Kreise um ihn und wechsle die Richtung nach ein bis zwei Treffern.", "", 1));
-        if (ticks > 100 && pct(standStill, ticks) > 20) p.add(prob("Stehen geblieben", pct(standStill, ticks) + " % der Zeit still in seiner Nähe.", "Immer eine Bewegungstaste halten.", "", 2));
-        if (oppGaps > 0 && oppGapsPunished == 0) p.add(prob("Sein Essen nicht bestraft", "Er aß " + oppGaps + "x ungestört.", "Sobald er isst: sprinten und Sprint-Treffer setzen.", "W-Tap", 2));
-        if (gapsHit > 0) p.add(prob("Beim Essen getroffen", gapsHit + " von " + gaps + " Äpfeln.", "Erst wegstoßen, Netz oder Perle, dann essen.", "Gapping", 2));
-        if (canHeal && lowTicks > 100 && gaps + pots == 0) p.add(prob("Nicht geheilt", lowTicks / 20 + " s unter 4 Herzen ohne Heilung.", "Ab 5 Herzen lösen und heilen.", "Gapping", 3));
+        if (c("missAim") >= 2) p.add(prob("Am Ziel vorbei", c("missAim") + " Schläge neben ihm" + (why.length() == 0 ? "." : ": " + why + "."), aimFix(aim), c("missAim") >= 6 ? 3 : 2, List.of("Aim: " + aim)));
+        if (hits >= 4 && pct(weak, hits) > 20) p.add(prob("Schwache Treffer", weak + " von " + hits + " ohne vollen Balken.", "Nach jedem Klick auf den Balken warten. Die W-Tap-Übung zählt nur Treffer mit vollem Balken.", 3, Recommend.pick(mode, 4, "timing")));
+        if (melee && hits >= 4 && special < 60) p.add(prob("Kaum Sprint-Treffer und Crits", "Nur " + special + " % deiner Treffer hatten Rückstoß oder Extraschaden.", "Vor jedem Treffer entweder Sprint erneuern oder fallend schlagen.", 3, Recommend.pick(mode, 4, "sprint", "crit")));
+        if (melee && hits >= 4 && c("resets") * 2 < hits) p.add(prob("Sprint nicht zurückgesetzt", "Nur " + c("resets") + " Resets bei " + hits + " Treffern.", "Direkt im Moment des Treffers W lösen oder S antippen.", 2, Recommend.pick(mode, 4, "sprint")));
+        if (melee && hits >= 6 && crits == 0) p.add(prob("Kein einziger Crit", "Du hast nie fallend getroffen.", "Nach seinem Treffer oder aus Abstand springen und beim Fallen schlagen.", 2, Recommend.pick(mode, 4, "crit")));
+        if (oppHits >= 4 && jumpResets * 3 < oppHits) p.add(prob("Kaum Jump Resets", jumpResets + " bei " + oppHits + " kassierten Treffern.", "Beim roten Aufleuchten springen, Leertaste nicht gedrückt halten.", 2, Recommend.pick(mode, 4, "jumpreset")));
+        if (oppBestCombo >= 3) p.add(prob("In Combos gefangen", "Er traf dich " + oppBestCombo + "x in Folge.", "Zuerst Jump Reset, damit du weniger weit fliegst. Reicht das nicht: S halten oder ganz abdrehen.", oppBestCombo >= 5 ? 3 : 2, Recommend.pick(mode, 4, "combo_escape")));
+        if (melee && hits >= 3 && bestCombo < 3) p.add(prob("Keine Combo aufgebaut", "Deine längste Serie waren " + bestCombo + " Treffer.", "Nach jedem Treffer Sprint erneuern und 3 Blöcke Abstand halten, dann kommt er nicht zum Zurückschlagen.", 2, Recommend.pick(mode, 4, "combo_build")));
+        else if (melee && bestCombo >= 3 && c("combos") < 3) p.add(prob("Combos ausbauen", c("combos") + " Serien mit 3+ Treffern, längste " + bestCombo + ".", "Nah dran auf Sweeps mit Strafe wechseln, auf Abstand mit Uppercut wieder einsteigen.", 1, Recommend.pick(mode, 4, "combo_build", "pressure")));
+        if (reaction > 450) p.add(prob("Später Konter", "Im Schnitt " + reaction + " ms nach seinem Treffer.", "Fadenkreuz auf ihm lassen und direkt beim Aufleuchten klicken.", 1, Recommend.pick(mode, 4, "late")));
+        if (firstHit == 2) p.add(prob("Ersten Treffer verloren", "Er hat den Kampf eröffnet.", "Mit Sprung nach vorn reingehen oder kurz vor seinem Schlag zurückweichen und dann bestrafen.", 1, Recommend.pick(mode, 4, "firsthit")));
+        if (c("closeTicks") > 100 && strafe < 25 && !mode.equals("Crystal")) p.add(prob("Kaum gestraft", "Nur " + strafe + " % der Nahkampfzeit mit A oder D.", "Kreise um ihn und wechsle die Richtung nach ein bis zwei Treffern.", 1, Recommend.pick(mode, 4, "strafe")));
+        if (ticks > 100 && pct(standStill, ticks) > 15) p.add(prob("Stehen geblieben", pct(standStill, ticks) + " % der Zeit still in seiner Nähe.", "Immer eine Bewegungstaste halten.", 2, Recommend.pick(mode, 4, "still")));
+        if (oppGaps > 0 && oppGapsPunished == 0) p.add(prob("Sein Essen nicht bestraft", "Er aß " + oppGaps + "x ungestört.", "Sobald er isst: hinsprinten und Treffer setzen.", 2, Recommend.pick(mode, 4, "opp_eats")));
+        if (gapsHit > 0) p.add(prob("Beim Essen getroffen", gapsHit + " von " + gaps + " Äpfeln.", "Erst Abstand schaffen, dann essen.", 2, Recommend.pick(mode, 4, "ate_hit")));
+        if (canHeal && lowTicks > 100 && gaps + pots == 0) p.add(prob("Nicht geheilt", lowTicks / 20 + " s unter 4 Herzen ohne Heilung.", "Ab 5 Herzen lösen und heilen.", 3, Recommend.pick(mode, 4, "noheal")));
+
+        int tookCrits = oppCrits;
+        if (melee && tookCrits >= 3) p.add(prob("Seine Crits kassiert", "Etwa " + tookCrits + " seiner Treffer kamen aus der Luft.", "Direkt nach seinem Crit zurückschlagen oder ihn vorher wegstoßen.", 2, Recommend.pick(mode, 4, "took_crit")));
+        if (c("backHits") >= 2) p.add(prob("Er kam hinter dich", c("backHits") + " Treffer von hinten.", "Mitdrehen und Schild in seine Richtung.", 2, Recommend.pick(mode, 4, "behind")));
+        if (c("farHits") >= 2) p.add(prob("Von Weitem getroffen", c("farHits") + " Treffer aus über 6 Blöcken (Pfeile).", "Im Zickzack laufen und selbst den Bogen nutzen.", 1, Recommend.pick(mode, 4, "bow")));
+        if ((mode.equals("Axe") || mode.equals("UHC") || mode.equals("Cart")) && seconds > 20 && c("use:bow") + c("use:crossbow") == 0)
+            p.add(prob("Bogen und Armbrust nicht genutzt", "Kein Schuss in " + seconds + " s.", "Schuss beim Reinlaufen oder wenn er isst.", 1, Recommend.pick(mode, 4, "bow")));
+        if (end.equals("Niederlage")) p.add(prob("Niederlage nacharbeiten", "Diesmal hat er gewonnen.", "Schau unter Konter und Verlauf, womit er dich bekommen hat, und passe deinen Spielstil an.", 1, Recommend.pick(mode, 4, "lost")));
 
         switch (mode) {
             case "Sword" -> {
@@ -489,42 +520,42 @@ public final class Analyzer {
                 r.details.add("Axt und Schild");
                 r.details.add("Schläge ins Schild: " + shieldHits + ", Schildbrüche: " + shieldBreaks + ", danach getroffen: " + c("followups"));
                 r.details.add("Sein Schild oben: " + oppBlockTicks / 20 + " s, Schild benutzt: " + c("use:shield") + "x");
-                if (shieldHits > shieldBreaks) p.add(prob("Ins Schild geschlagen", (shieldHits - shieldBreaks) + " Schläge ohne Axt.", "Schild oben heißt Axt. Lege sie auf eine schnelle Taste.", "Stun", 3));
-                if (shieldBreaks > c("followups")) p.add(prob("Schildbruch nicht genutzt", (shieldBreaks - c("followups")) + "x kein Treffer danach.", "Immer zweimal klicken: Bruch, dann sofort Treffer.", "Stun", 3));
-                if (c("use:shield") == 0) p.add(prob("Schild nie benutzt", "Du hast nicht geblockt.", "Nach deinem Treffer kurz Schild hoch.", "Instant Shield", 2));
+                if (shieldHits > shieldBreaks) p.add(prob("Ins Schild geschlagen", (shieldHits - shieldBreaks) + " Schläge ohne Axt.", "Schild oben heißt Axt. Lege sie auf eine schnelle Taste.", 3, Recommend.pick(mode, 4, "shield_hit")));
+                if (shieldBreaks > c("followups")) p.add(prob("Schildbruch nicht genutzt", (shieldBreaks - c("followups")) + "x kein Treffer danach.", "Immer zweimal klicken: Bruch, dann sofort Treffer.", 3, Recommend.pick(mode, 4, "shield_follow")));
+                if (c("use:shield") == 0) p.add(prob("Schild nie benutzt", "Du hast nicht geblockt.", "Nach deinem Treffer kurz Schild hoch.", 2, Recommend.pick(mode, 4, "shield_use")));
                 if (shieldBreaks > 0 && shieldBreaks == c("followups")) good.add("Jeder Schildbruch wurde genutzt");
             }
             case "UHC" -> {
                 r.details.add("UHC");
                 r.details.add("Netze: " + c("put:cobweb") + " (unter ihm: " + c("webOn") + "), Lava: " + c("put:lava") + ", Wasser: " + c("put:water"));
                 r.details.add("Bogenschüsse: " + c("use:bow") + ", Armbrust: " + c("use:crossbow") + ", Schildbrüche: " + shieldBreaks);
-                if (c("put:cobweb") == 0) p.add(prob("Kein Netz benutzt", "Netze hast du nie platziert.", "Nach jedem Schildbruch Netz unter ihn.", "Stun-Web", 3));
-                else if (c("webOn") * 2 < c("put:cobweb")) p.add(prob("Netze daneben", "Nur " + c("webOn") + " von " + c("put:cobweb") + " unter ihm.", "Auf seinen Standblock zielen, bei Bewegung einen Block vor ihn.", "Predict-Web", 2));
-                if (c("put:lava") == 0) p.add(prob("Keine Lava", "Lava nie eingesetzt.", "Wenn er isst oder im Netz steht: Lava vor die Füße und zurücknehmen.", "Lava", 2));
-                if (c("put:water") == 0 && oppHits > 5) p.add(prob("Kein Wasser", "Kein Wasser benutzt.", "Bei Lava oder Netz sofort Wasser setzen.", "Water", 1));
+                if (c("put:cobweb") == 0) p.add(prob("Kein Netz benutzt", "Netze hast du nie platziert.", "Nach jedem Schildbruch Netz unter ihn.", 3, Recommend.pick(mode, 4, "web")));
+                else if (c("webOn") * 2 < c("put:cobweb")) p.add(prob("Netze daneben", "Nur " + c("webOn") + " von " + c("put:cobweb") + " unter ihm.", "Auf seinen Standblock zielen, bei Bewegung einen Block vor ihn.", 2, Recommend.pick(mode, 4, "web")));
+                if (c("put:lava") == 0) p.add(prob("Keine Lava", "Lava nie eingesetzt.", "Wenn er isst oder im Netz steht: Lava vor die Füße und zurücknehmen.", 2, Recommend.pick(mode, 4, "lava")));
+                if (c("put:water") == 0 && oppHits > 5) p.add(prob("Kein Wasser", "Kein Wasser benutzt.", "Bei Lava oder Netz sofort Wasser setzen.", 1, Recommend.pick(mode, 4, "water")));
             }
             case "SMP", "DSMP" -> {
                 r.details.add(mode);
                 r.details.add("Perlen: " + c("use:ender_pearl") + ", XP-Flaschen: " + c("use:experience_bottle") + ", Äpfel: " + gaps);
                 r.details.add("Netze: " + c("put:cobweb") + " (unter ihm: " + c("webOn") + "), Attribute-Swaps: " + c("swapHits"));
-                if (c("mendClose") > 3) p.add(prob("Zu nah repariert", c("mendClose") + " XP-Flaschen unter 6 Blöcken.", "Erst Perle oder Netz, dann reparieren.", "Mending", 2));
-                if (c("use:ender_pearl") == 0 && lowTicks > 100) p.add(prob("Perle nicht zur Flucht genutzt", "Lange wenig Leben, keine Perle.", "Unter 5 Herzen wegperlen und heilen.", "Pearl Catch and Pearl Tricks", 2));
-                if (mode.equals("DSMP") && c("put:cobweb") == 0) p.add(prob("Kein Netz benutzt", "Netze nie platziert.", "Netz unter ihn, um Combos zu starten.", "Stun-Web", 2));
+                if (c("mendClose") > 3) p.add(prob("Zu nah repariert", c("mendClose") + " XP-Flaschen unter 6 Blöcken.", "Erst Perle oder Netz, dann reparieren.", 2, Recommend.pick(mode, 4, "mend")));
+                if (c("use:ender_pearl") == 0 && lowTicks > 100) p.add(prob("Perle nicht zur Flucht genutzt", "Lange wenig Leben, keine Perle.", "Unter 5 Herzen wegperlen und heilen.", 2, Recommend.pick(mode, 4, "pearl")));
+                if (mode.equals("DSMP") && c("put:cobweb") == 0) p.add(prob("Kein Netz benutzt", "Netze nie platziert.", "Netz unter ihn, um Combos zu starten.", 2, Recommend.pick(mode, 4, "web")));
             }
             case "Neth Pot", "Pot" -> {
                 r.details.add("Tränke");
                 r.details.add("Geworfen: " + pots + ", zu flach: " + badPots + ", erst unter 4 Herzen: " + c("latePot"));
-                if (pots > 0 && c("latePot") * 2 > pots) p.add(prob("Zu spät gepottet", c("latePot") + " von " + pots + " erst unter 4 Herzen.", "Ab 5 bis 6 Herzen werfen, nach deinem Treffer, wenn er zurückfliegt.", "Potting", 3));
-                if (pots == 0 && lowTicks > 40) p.add(prob("Keine Tränke geworfen", "Trotz wenig Leben.", "Tränke fest auf zwei Hotbar-Tasten legen.", "Healing Potion", 3));
+                if (pots > 0 && c("latePot") * 2 > pots) p.add(prob("Zu spät gepottet", c("latePot") + " von " + pots + " erst unter 4 Herzen.", "Ab 5 bis 6 Herzen werfen, nach deinem Treffer, wenn er zurückfliegt.", 3, Recommend.pick(mode, 4, "pot")));
+                if (pots == 0 && lowTicks > 40) p.add(prob("Keine Tränke geworfen", "Trotz wenig Leben.", "Tränke fest auf zwei Hotbar-Tasten legen.", 3, Recommend.pick(mode, 4, "pot")));
                 if (pots > 0 && badPots == 0) good.add("Alle Tränke steil genug");
             }
             case "Mace" -> {
                 r.details.add("Mace");
                 r.details.add("Slams: " + slams + " getroffen, " + slamMiss + " daneben, Stun Slams: " + c("stunSlams"));
                 r.details.add("Windladungen: " + c("use:wind_charge") + ", Perlen: " + c("use:ender_pearl") + ", Swaps: " + c("swapHits"));
-                if (slamMiss > slams) p.add(prob("Mehr Slams daneben als getroffen", slamMiss + " zu " + slams + ".", "Beim Fallen Blick auf seinen Kopf, erst kurz vor ihm klicken.", "Backslam and Jump Boost", 3));
-                if (oppBlockTicks > 20 && c("stunSlams") == 0) p.add(prob("Schild nicht vor dem Slam gebrochen", "Er blockte " + oppBlockTicks / 20 + " s, kein Stun Slam.", "Im Fall erst Axt, sofort Mace.", "Stun Slam", 3));
-                if (c("use:wind_charge") == 0) p.add(prob("Keine Windladung", "Du hast dich nie hochgeschossen.", "Windladung vor die Füße und im richtigen Moment springen.", "Pearl Catch", 2));
+                if (slamMiss > slams) p.add(prob("Mehr Slams daneben als getroffen", slamMiss + " zu " + slams + ".", "Beim Fallen Blick auf seinen Kopf, erst kurz vor ihm klicken.", 3, Recommend.pick(mode, 4, "mace_miss")));
+                if (oppBlockTicks > 20 && c("stunSlams") == 0) p.add(prob("Schild nicht vor dem Slam gebrochen", "Er blockte " + oppBlockTicks / 20 + " s, kein Stun Slam.", "Im Fall erst Axt, sofort Mace.", 3, Recommend.pick(mode, 4, "mace_block")));
+                if (c("use:wind_charge") == 0) p.add(prob("Keine Windladung", "Du hast dich nie hochgeschossen.", "Windladung vor die Füße und im richtigen Moment springen.", 2, Recommend.pick(mode, 4, "mace_move")));
             }
             case "Crystal" -> {
                 int crystals = c("put:end_crystal"), booms = c("booms");
@@ -534,29 +565,29 @@ public final class Analyzer {
                 r.details.add("Hit-Crystal-Ansätze: " + c("hitObsidian") + ", Anker: " + c("put:respawn_anchor") + ", Glowstone: " + c("use:glowstone"));
                 r.details.add("Selbstschaden durch Kristalle: " + hearts(c("selfBoom")) + " Herzen");
                 r.details.add("Re-Totem: " + (c("retotems") == 0 ? "-" : c("retotemMs") / c("retotems") + " ms") + ", ohne Totem: " + noTotemTicks / 20 + " s");
-                if (booms >= 3 && c("boomAir") * 2 < booms) p.add(prob("Gezündet, als er am Boden war", (booms - c("boomAir")) + " von " + booms + ".", "Erst schlagen, während er fliegt Obsidian, Kristall, zünden.", "Hit Crystal", 3));
-                if (crystals > booms + 1) p.add(prob("Kristalle nicht gezündet", (crystals - booms) + " blieben stehen.", "Nach dem Setzen sofort Linksklick, ohne die Maus zu bewegen.", "Hit Crystal", 2));
-                if (hits >= 3 && c("hitObsidian") == 0) p.add(prob("Treffer nicht in Hit Crystal verwandelt", hits + " Treffer, danach nie Obsidian.", "Nach jedem Schlag direkt Obsidian-Taste.", "Hit Crystal", 3));
-                if (c("selfBoom") > 100) p.add(prob("Viel Selbstschaden", hearts(c("selfBoom")) + " Herzen.", "Obsidian zwischen dich und den Kristall oder Anker.", "Safe Anchor", 2));
-                if (c("put:respawn_anchor") == 0) p.add(prob("Keine Anker", "Anker nie eingesetzt.", "Wenn er tiefer oder im Loch steht: Anker mit Deckung.", "Safe Anchor", 1));
+                if (booms >= 3 && c("boomAir") * 2 < booms) p.add(prob("Gezündet, als er am Boden war", (booms - c("boomAir")) + " von " + booms + ".", "Erst schlagen, während er fliegt Obsidian, Kristall, zünden.", 3, Recommend.pick(mode, 4, "crystal")));
+                if (crystals > booms + 1) p.add(prob("Kristalle nicht gezündet", (crystals - booms) + " blieben stehen.", "Nach dem Setzen sofort Linksklick, ohne die Maus zu bewegen.", 2, Recommend.pick(mode, 4, "crystal")));
+                if (hits >= 3 && c("hitObsidian") == 0) p.add(prob("Treffer nicht in Hit Crystal verwandelt", hits + " Treffer, danach nie Obsidian.", "Nach jedem Schlag direkt Obsidian-Taste.", 3, Recommend.pick(mode, 4, "crystal")));
+                if (c("selfBoom") > 100) p.add(prob("Viel Selbstschaden", hearts(c("selfBoom")) + " Herzen.", "Obsidian zwischen dich und den Kristall oder Anker.", 2, Recommend.pick(mode, 4, "anchor", "crystal")));
+                if (c("put:respawn_anchor") == 0) p.add(prob("Keine Anker", "Anker nie eingesetzt.", "Wenn er tiefer oder im Loch steht: Anker mit Deckung.", 1, Recommend.pick(mode, 4, "anchor")));
             }
             case "Cart" -> {
                 r.details.add("Cart");
                 r.details.add("Schienen: " + c("put:rail") + ", TNT-Loren: " + c("put:tnt_minecart") + ", Bogenschüsse: " + c("use:bow"));
-                if (c("put:rail") > c("put:tnt_minecart")) p.add(prob("Schiene ohne Lore", (c("put:rail") - c("put:tnt_minecart")) + "x.", "Schiene und Lore direkt nebeneinander auf die Hotbar.", "Flame Cart", 3));
-                if (c("put:tnt_minecart") > c("use:bow")) p.add(prob("Lore nicht gezündet", "Mehr Loren als Pfeile.", "Bogen vor dem Legen bereithalten.", "Instant Cart", 2));
+                if (c("put:rail") > c("put:tnt_minecart")) p.add(prob("Schiene ohne Lore", (c("put:rail") - c("put:tnt_minecart")) + "x.", "Schiene und Lore direkt nebeneinander auf die Hotbar.", 3, Recommend.pick(mode, 4, "cart")));
+                if (c("put:tnt_minecart") > c("use:bow")) p.add(prob("Lore nicht gezündet", "Mehr Loren als Pfeile.", "Bogen vor dem Legen bereithalten.", 2, Recommend.pick(mode, 4, "cart")));
             }
             case "Spear" -> {
                 r.details.add("Speer");
                 r.details.add("Stiche: " + c("jabs") + " getroffen, " + c("jabMiss") + " daneben");
                 r.details.add("Sturmangriffe: " + c("spearUse") + ", Treffer mit Anlauf: " + c("chargeHits"));
-                if (c("jabMiss") > c("jabs")) p.add(prob("Stiche daneben", c("jabMiss") + " daneben, " + c("jabs") + " getroffen.", "Speer braucht Abstand: nicht zu nah und nicht zu weit, voller Balken.", "Jab", 3));
-                if (c("chargeHits") == 0) p.add(prob("Kein Treffer mit Anlauf", "Der Sturmangriff hat nie getroffen.", "Rechtsklick früh halten und geradlinig auf ihn zurennen.", "Charge Attack", 2));
+                if (c("jabMiss") > c("jabs")) p.add(prob("Stiche daneben", c("jabMiss") + " daneben, " + c("jabs") + " getroffen.", "Speer braucht Abstand: nicht zu nah und nicht zu weit, voller Balken.", 3, Recommend.pick(mode, 4, "spear", "range")));
+                if (c("chargeHits") == 0) p.add(prob("Kein Treffer mit Anlauf", "Der Sturmangriff hat nie getroffen.", "Rechtsklick früh halten und geradlinig auf ihn zurennen.", 2, Recommend.pick(mode, 4, "spear")));
             }
             default -> { }
         }
         if ((mode.equals("Crystal") || mode.equals("SMP") || mode.equals("DSMP") || mode.equals("Neth Pot")) && noTotemTicks > 60)
-            p.add(prob("Ohne Totem", noTotemTicks / 20 + " s ohne Totem in der Zweithand.", "Nach dem Platzen sofort nachlegen, Totem auf der Tausch-Taste bereithalten.", "Mending", 3));
+            p.add(prob("Ohne Totem", noTotemTicks / 20 + " s ohne Totem in der Zweithand.", "Nach dem Platzen sofort nachlegen, Totem auf der Tausch-Taste bereithalten.", 3, Recommend.pick(mode, 4, "totem")));
 
         p.sort(Comparator.comparingInt((Problem x) -> x.severity()).reversed());
 
@@ -568,10 +599,18 @@ public final class Analyzer {
         if (strafe >= 45) good.add("Viel Bewegung beim Strafen");
 
         r.timeline.addAll(timeline);
-        List<String> counters = Store.data.counters.get(mode);
-        if (counters != null) for (String c : counters) r.counters.add(c.replace("=", " -> "));
+        r.moves.addAll(Moves.report(mode));
+        // Nächste Schritte: wandert mit jedem Kampf durch alles, was der Modus hergibt.
+        List<String> open = new ArrayList<>(Recommend.all(mode));
+        open.removeIf(name -> Store.cfg.known.contains(name) || p.stream().anyMatch(x -> x.techniques().contains(name)));
+        if (!open.isEmpty()) {
+            int from = (Stats.fights().size() * 4) % open.size();
+            for (int i = 0; i < Math.min(4, open.size()); i++) r.next.add(open.get((from + i) % open.size()));
+        }
         last = r;
         Stats.addReport(r);
+        Archive.add(r, hits, oppHits, bestCombo, (int) seconds);
+        Extra.record(r);
 
         Stats.Fight f = new Stats.Fight();
         f.mode = mode;
@@ -579,6 +618,7 @@ public final class Analyzer {
         f.date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM. HH:mm"));
         f.scores = r.scores;
         f.aim = aim;
+        for (Problem x : p) for (String name : x.techniques()) f.todo.add(name + "|" + x.title());
         Stats.add(f);
 
         mc.player.sendSystemMessage(Component.literal("§6[PvP-Schule] " + end + ": " + p.size() + " Punkte zum Üben. §eMenü (O) > Letzte Auswertung"));

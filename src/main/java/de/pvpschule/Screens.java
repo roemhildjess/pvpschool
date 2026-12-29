@@ -22,6 +22,7 @@ public final class Screens {
         private final List<Area> areas = new ArrayList<>();
         int scroll, maxScroll, left, width0, mouseX, mouseY;
         private int top, bottom;
+        private boolean fixed;
 
         Base(String title, Screen parent) {
             super(Component.literal(title));
@@ -65,7 +66,9 @@ public final class Screens {
             top = header();
             bottom = height - 6;
             g.text(font, getTitle(), left + 2, 9, ACCENT);
+            fixed = true;
             button(g, left + width0 - 56, 3, 56, parent == null ? "Schließen" : "Zurück", PANEL, this::onClose);
+            fixed = false;
             g.enableScissor(0, top, width, bottom);
             int end = content(g, top + 2 - scroll);
             g.disableScissor();
@@ -79,7 +82,7 @@ public final class Screens {
 
         /** Weggescrollte Flächen unter der Kopfzeile sind nicht klickbar; die Kopfzeile selbst (y < 22) schon. */
         private boolean visible(int y, int h) {
-            return y == 3 || y + h > header() + 2 && y < height - 8 && y >= header() - 4;
+            return y + h > header() + 2 && y < height - 8 && y >= header() - 4;
         }
 
         private boolean over(int x, int y, int w, int h) {
@@ -90,8 +93,9 @@ public final class Screens {
             boolean hover = over(x, y, w, 18);
             g.fill(x, y, x + w, y + 18, hover ? HOVER : color);
             g.fill(x, y + 17, x + w, y + 18, hover ? ACCENT : 0xFF333D48);
-            g.text(font, label, x + (w - font.width(label)) / 2, y + 5, WHITE);
-            if (visible(y, 18)) area(x, y, w, 18, action);
+            String shown = clip(label, w - 6);
+            g.text(font, shown, x + (w - font.width(shown)) / 2, y + 5, WHITE);
+            if (fixed || visible(y, 18)) area(x, y, w, 18, action);
         }
 
         /** Klickbare Karte mit Farbstreifen. */
@@ -154,6 +158,15 @@ public final class Screens {
                 });
             }
             y += 36;
+            Extra.Daily d = Extra.daily();
+            card(g, left, y, width0, "Tagesziel " + d.done.size() + "/" + d.tasks.size() + "   Serie: " + d.streak + " Tage",
+                    String.join(", ", d.tasks), d.done.size() == d.tasks.size() ? GREEN : ACCENT, () -> open(new DailyScreen(this)));
+            y += 36;
+            card(g, left, y, w, "Mein Fortschritt", Stats.fights().size() + " Kämpfe gespeichert", BLUE, () -> open(new Progress(this)));
+            card(g, right, y, w, "Gegner", Extra.data().rivals.size() + " im Notizbuch", BLUE, () -> open(new Rivals(this)));
+            y += 36;
+            card(g, left, y, width0, "Langzeit-Analyse", "Alle Modi nach Tag, Woche, Monat, Jahr", ACCENT, () -> open(new History(this)));
+            y += 36;
             card(g, left, y, w, "Techniken", "Alle Techniken mit Üben", ACCENT, () -> open(new Techniques(this)));
             card(g, right, y, w, "Mein Lernplan", "Pro Modus, aus deinen Kämpfen", ACCENT, () -> open(new PlanScreen(this)));
             y += 36;
@@ -168,6 +181,167 @@ public final class Screens {
             y += 36;
             card(g, left, y, width0, "Einstellungen", "HUD, Debug, Analyse", GREY, () -> open(new HudSettings(this)));
             return y + 36;
+        }
+    }
+
+    static class History extends Base {
+        private static int period = 1;
+        private int back;
+        private String mode, message = "";
+
+        History(Screen parent) { super("Langzeit-Analyse", parent); }
+
+        @Override int content(GuiGraphicsExtractor g, int y) {
+            int w = (width0 - 12) / 5;
+            for (int i = 0; i < 5; i++) {
+                int n = i;
+                button(g, left + i * (w + 3), y, w, Archive.PERIODS[i], period == i ? HOVER : PANEL, () -> { period = n; back = 0; scroll = 0; });
+            }
+            y += 22;
+            if (period < 4) {
+                button(g, left, y, 40, "◀", PANEL, () -> back++);
+                button(g, left + width0 - 40, y, 40, "▶", PANEL, () -> back = Math.max(0, back - 1));
+            }
+            String label = Archive.label(period, back);
+            g.text(font, label, left + (width0 - font.width(label)) / 2, y + 5, ACCENT);
+            y += 22;
+            button(g, left, y, width0, "Modus: " + (mode == null ? "Alle" : mode) + "  (klicken zum Wechseln)", PANEL, () -> {
+                int i = mode == null ? 0 : List.of(Stats.MODES).indexOf(mode) + 1;
+                mode = i >= Stats.MODES.length ? null : Stats.MODES[i];
+                scroll = 0;
+            });
+            y += 24;
+
+            List<Archive.Entry> list = Archive.select(period, back, mode);
+            int rate = Archive.winRate(list);
+            int wins = Archive.wins(list);
+            long losses = list.stream().filter(e -> e.result.equals("Niederlage")).count();
+            y = text(g, list.size() + " Kämpfe, " + wins + " Siege, " + losses + " Niederlagen"
+                    + (rate < 0 ? "" : ", Siegquote " + rate + " %"), y, WHITE);
+            y = text(g, "Übungsrunden (alle Modi): " + Archive.rounds(period, back), y, GREY) + 2;
+            if (!list.isEmpty()) {
+                List<Archive.Entry> before = period < 4 ? Archive.select(period, back + 1, mode) : List.of();
+                y = heading(g, before.isEmpty() ? "Werte" : "Werte (Vergleich zum Zeitraum davor)", y);
+                for (int i = 0; i < 6; i++) {
+                    if (i == 4 && mode != null && Stats.noHealing(mode)) continue;
+                    int a = Archive.average(list, i), b = Archive.average(before, i);
+                    y = bar(g, Stats.CATEGORIES[i], a, y);
+                    if (a >= 0 && b >= 0 && a != b) y = text(g, (a > b ? "▲ +" : "▼ ") + (a - b), y - 2, a > b ? GREEN : RED) + 2;
+                }
+                int combo = list.stream().mapToInt(e -> e.combo).max().orElse(0);
+                long hits = list.stream().mapToLong(e -> e.hits).sum(), taken = list.stream().mapToLong(e -> e.taken).sum();
+                y = text(g, "Treffer " + hits + " : " + taken + " kassiert, längste Combo " + combo, y + 2, WHITE);
+
+                if (mode == null) {
+                    y = heading(g, "Nach Modus (klicken für Details)", y);
+                    for (String m : Stats.MODES) {
+                        List<Archive.Entry> only = list.stream().filter(e -> e.mode.equals(m)).toList();
+                        if (only.isEmpty()) continue;
+                        int r = Archive.winRate(only), weakest = -1;
+                        for (int i = 0; i < 6; i++) {
+                            if (i == 4 && Stats.noHealing(m)) continue;
+                            int v = Archive.average(only, i);
+                            if (v >= 0 && (weakest < 0 || v < Archive.average(only, weakest))) weakest = i;
+                        }
+                        card(g, left, y, width0, m + ": " + only.size() + " Kämpfe, " + Archive.wins(only) + " Siege",
+                                (r < 0 ? "" : "Siegquote " + r + " %. ") + (weakest < 0 ? "" : "Schwächstes: " + Stats.CATEGORIES[weakest]),
+                                r >= 50 ? GREEN : r < 0 ? GREY : RED, () -> { mode = m; scroll = 0; });
+                        y += 36;
+                    }
+                }
+
+                List<Map.Entry<String, Integer>> mistakes = Archive.mistakes(list);
+                if (!mistakes.isEmpty()) {
+                    y = heading(g, "Häufigste Fehler", y);
+                    for (var m : mistakes) {
+                        String[] part = m.getKey().split("\\|", 2);
+                        y = text(g, part[0] + " (" + m.getValue() + "x)", y, RED) + 1;
+                        if (part.length > 1 && !part[1].isEmpty()) {
+                            button(g, left + 6, y, width0 - 12, "Üben: " + part[1], PANEL, () -> practise(part[1]));
+                            y += 22;
+                        }
+                    }
+                }
+            }
+            y = heading(g, "Rekorde", y);
+            y = text(g, "Siegesserie: aktuell " + Archive.currentWinStreak() + ", beste " + Archive.longestWinStreak(), y, WHITE);
+            y = text(g, "Kämpfe insgesamt: " + Archive.data().fights.size(), y, WHITE) + 4;
+            button(g, left, y, width0, "Alles als Tabelle exportieren (CSV)", PANEL, () -> message = Archive.export());
+            return text(g, message, y + 24, GREEN);
+        }
+    }
+
+    static class DailyScreen extends Base {
+        DailyScreen(Screen parent) { super("Tagesziel", parent); }
+
+        @Override int content(GuiGraphicsExtractor g, int y) {
+            Extra.Daily d = Extra.daily();
+            y = text(g, "Eine volle Runde (" + Store.cfg.goal + " Versuche oder 30 s Trainer) hakt eine Übung ab.", y, GREY) + 4;
+            for (String name : d.tasks) {
+                boolean done = d.done.contains(name);
+                card(g, left, y, width0, (done ? "✔ " : "") + name, done ? "Heute erledigt" : "Klicken zum Üben", done ? GREEN : ACCENT, () -> practise(name));
+                y += 36;
+            }
+            return y;
+        }
+    }
+
+    static class Progress extends Base {
+        private String mode;
+
+        Progress(Screen parent) { super("Mein Fortschritt", parent); }
+
+        @Override int content(GuiGraphicsExtractor g, int y) {
+            if (Stats.fights().isEmpty()) return text(g, "Noch keine Kämpfe. Starte die 1v1-Analyse.", y + 4, WHITE);
+            for (String m : Stats.MODES) {
+                List<Stats.Fight> list = Stats.fights().stream().filter(f -> f.mode.equals(m)).toList();
+                if (list.isEmpty()) continue;
+                long wins = list.stream().filter(f -> f.result.equals("Sieg")).count();
+                long known = Recommend.all(m).stream().filter(Store.cfg.known::contains).count();
+                card(g, left, y, width0, m + ": " + list.size() + " Kämpfe, " + wins + " Siege",
+                        known + " von " + Recommend.all(m).size() + " Techniken gekonnt - klicken für Verlauf",
+                        m.equals(mode) ? ACCENT : GREY, () -> mode = m.equals(mode) ? null : m);
+                y += 36;
+                if (!m.equals(mode)) continue;
+                // Die letzten fünf gegen die fünf davor.
+                List<Stats.Fight> now = Stats.recent(m);
+                List<Stats.Fight> before = list.subList(Math.max(0, list.size() - 10), Math.max(0, list.size() - 5));
+                for (int i = 0; i < 6; i++) {
+                    if (i == 4 && Stats.noHealing(m)) continue;
+                    int a = Stats.average(now, i), b = Stats.average(before, i);
+                    y = bar(g, Stats.CATEGORIES[i], a, y);
+                    if (a >= 0 && b >= 0 && a != b) y = text(g, (a > b ? "▲ +" : "▼ ") + (a - b) + " zu den 5 Kämpfen davor", y - 2, a > b ? GREEN : RED) + 2;
+                }
+                y += 4;
+            }
+            return y;
+        }
+    }
+
+    static class Rivals extends Base {
+        private String open;
+
+        Rivals(Screen parent) { super("Gegner-Notizbuch", parent); }
+
+        @Override int content(GuiGraphicsExtractor g, int y) {
+            Map<String, Extra.Rival> all = Extra.data().rivals;
+            if (all.isEmpty()) return text(g, "Noch leer. Nach jedem ausgewerteten Kampf wird der Gegner hier eingetragen.", y + 4, WHITE);
+            for (Extra.Rival r : List.copyOf(all.values())) {
+                card(g, left, y, width0, r.name + "  " + r.wins + " : " + r.losses, "Zuletzt " + r.mode,
+                        r.wins >= r.losses ? GREEN : RED, () -> open = r.name.equals(open) ? null : r.name);
+                y += 36;
+                if (!r.name.equals(open)) continue;
+                for (String move : Extra.topMoves(r)) {
+                    y = text(g, "Er nutzt: " + move + " (in " + r.moves.get(move) + " Kämpfen)", y, ACCENT);
+                    y = text(g, "Kontern: " + Moves.counter(move, r.mode), y, GREEN) + 4;
+                }
+                button(g, left, y, width0, "Eintrag löschen", PANEL, () -> {
+                    all.remove(r.name);
+                    Extra.save();
+                });
+                y += 24;
+            }
+            return y;
         }
     }
 
@@ -224,15 +398,16 @@ public final class Screens {
                     y = text(g, number++ + ". " + p.title() + level, y, p.severity() == 3 ? RED : ACCENT);
                     y = text(g, p.text(), y, WHITE);
                     y = text(g, "Besser: " + p.fix(), y, GREEN) + 2;
-                    if (!p.technique().isEmpty()) {
-                        button(g, left + 6, y, width0 - 12, "Üben: " + p.technique(), PANEL, () -> practise(p.technique()));
-                        y += 24;
-                    } else y += 6;
+                    y = drills(g, p.techniques(), y) + 6;
                 }
                 if (!r.strengths.isEmpty()) {
                     y = heading(g, "Das war gut", y);
                     for (String s : r.strengths) y = text(g, "✔ " + s, y, GREEN) + 2;
                     y += 4;
+                }
+                if (r.next != null && !r.next.isEmpty()) {
+                    y = heading(g, "Nächste Schritte in " + r.mode, y);
+                    y = drills(g, r.next, y) + 4;
                 }
                 button(g, left, y, width0, "Lernplan für " + r.mode + " ansehen", PANEL, () -> open(new PlanScreen(this)));
                 y += 22;
@@ -242,10 +417,27 @@ public final class Screens {
                 y = row(g, "", "Du", r.opponent, y, GREY);
                 for (Analyzer.Row row : r.rows) y = row(g, row.label(), row.mine(), row.theirs(), y, WHITE);
                 y = text(g, "~ = geschätzt, - = nicht messbar", y + 4, GREY);
+            } else if (tab == 3) {
+                for (String s : r.timeline) y = text(g, s, y, WHITE) + 3;
             } else {
-                for (String s : tab == 3 ? r.timeline : r.counters) y = text(g, s, y, WHITE) + 3;
+                if (r.moves.isEmpty()) y = text(g, "In diesem Kampf wurde keine Technik von ihm erkannt, die dich erwischt hat.", y, GREY);
+                for (Moves.Move m : r.moves) {
+                    y = heading(g, "Er: " + m.what(), y);
+                    y = text(g, m.evidence(), y, GREY);
+                    y = text(g, "Kontern: " + m.how(), y, GREEN) + 2;
+                    y = drills(g, m.techniques(), y) + 4;
+                }
             }
             return y;
+        }
+
+        private int drills(GuiGraphicsExtractor g, List<String> names, int y) {
+            int w = (width0 - 6) / 2;
+            for (int i = 0; i < names.size(); i++) {
+                String name = names.get(i);
+                button(g, left + (i % 2) * (w + 6), y + (i / 2) * 21, w, "Üben: " + name, PANEL, () -> practise(name));
+            }
+            return y + (names.size() + 1) / 2 * 21;
         }
 
         private int row(GuiGraphicsExtractor g, String a, String b, String c, int y, int color) {

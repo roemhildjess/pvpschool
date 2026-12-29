@@ -21,6 +21,8 @@ public final class Store {
         public List<String> quiz;
     }
     public static class Config {
+        /** -1 = Wert aus Minecraft übernehmen. */
+        public int aimSens = -1;
         public int x = 6, y = 6, scale = 100, goal = 10;
         public boolean hud = true, background = true, feedback = true, mistake = true, analyzer = true, autoAnalyze = true, strict = true, debug = false;
         public Set<String> known = new HashSet<>();

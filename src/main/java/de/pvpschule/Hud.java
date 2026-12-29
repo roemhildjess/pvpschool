@@ -31,8 +31,11 @@ public final class Hud {
         Font font = mc.font;
         List<Line> lines = new ArrayList<>();
         if (Drills.active != null) {
-            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v2.4.0]", 0xFFF0B92B);
+            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v3.3.0]", 0xFFF0B92B);
             add(lines, font, Drills.task(), 0xFFFFFFFF);
+            Extra.Daily daily = Extra.daily();
+            if (daily.tasks.contains(Drills.active.name))
+                add(lines, font, "Tagesziel " + daily.done.size() + "/" + daily.tasks.size() + (daily.done.contains(Drills.active.name) ? " (diese Übung erledigt)" : ""), 0xFFB0C0D0);
             if (c.debug) {
                 add(lines, font, Tracker.opponentLine(mc), 0xFF8FC7F0);
                 add(lines, font, "Zuletzt: " + Drills.seen, 0xFF8FC7F0);

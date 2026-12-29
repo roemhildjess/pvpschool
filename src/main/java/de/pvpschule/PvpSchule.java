@@ -68,6 +68,7 @@ public class PvpSchule implements ClientModInitializer {
                                     Drills.start(t);
                                     return say(c.getSource(), "Übung: " + t.name + " - " + Drills.task());
                                 })))
+                        .then(literal("langzeit").executes(c -> open(() -> new Screens.History(null))))
                         .then(literal("versuche").executes(c -> open(() -> Screens.history(null))))
                         .then(literal("stop").executes(c -> {
                             Drills.stop();

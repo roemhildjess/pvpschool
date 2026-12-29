@@ -192,6 +192,39 @@ public final class Drills {
         Predicate<Ev> sweep = e -> e.hit() && e.sword() && e.ground && !e.sprint && e.charge > 0.9f;
         Predicate<Ev> hurt = e -> e.is(HURT);
 
+        add(rule("Sobald er dich trifft: S halten oder springen", hurt)
+                .then(5, e -> e.is(S_DOWN) || e.is(JUMP) || (e.is(HURT) && e.s), "Weder S noch Sprung nach seinem Treffer"), "Escaping Combos");
+        add(rule("Wenn er ausholt: zurück, ohne getroffen zu werden", e -> e.is(OPP_SWING) && e.oppDist < 4)
+                .then(6, e -> e.is(S_DOWN), "Nicht rechtzeitig zurückgewichen", hurt, "Du wurdest trotzdem getroffen"), "Hit Dodging");
+        add(rule("Er schlägt ins Leere: sofort bestrafen", e -> e.is(OPP_SWING) && e.oppDist > 3 && e.oppDist < 5)
+                .then(12, Ev::hit, "Seinen Fehlschlag nicht bestraft", e -> e.is(MISS), "Gegenschlag daneben"), "Baits");
+        add(rule("Zwei Treffer nacheinander, beide beim Strafen", Ev::hit)
+                .req(e -> e.strafe, "Ohne A oder D getroffen")
+                .then(30, e -> e.hit() && e.strafe, "Zweiter Treffer beim Strafen fehlt",
+                        e -> e.hit() && !e.strafe, "Zweiter Treffer ohne Strafe"), "Strafing and Movement");
+        add(rule("Am Reichweitenrand treffen, dabei mit S, A oder D arbeiten", Ev::hit)
+                .req(e -> e.dist > 2.4, "Zu nah dran")
+                .req(e -> e.s || e.strafe, "Abstand nicht mit S, A oder D gehalten"), "Repositioning");
+        add(rule("Schild hoch, springen, wieder Schild", e -> e.use("shield"))
+                .then(15, e -> e.is(JUMP), "Kein Sprung")
+                .then(15, e -> e.use("shield"), "Schild nicht wieder hoch"), "Shield Dancing");
+        add(rule("Fallend mit der Axt ins Schild, sofort nochmal", e -> e.hit() && e.axe())
+                .req(e -> e.falling, "Nicht beim Fallen geschlagen")
+                .req(e -> e.targetBlocking, "Sein Schild war nicht oben")
+                .then(8, Ev::hit, "Zweiter Klick zu spät", e -> e.is(MISS), "Zweiter Klick daneben"), "Momentum Break");
+        add(rule("Axt ins Schild, sofort Armbrust aus der Zweithand", e -> e.hit() && e.axe())
+                .req(e -> e.targetBlocking, "Sein Schild war nicht oben")
+                .then(10, e -> e.is(USE) && e.offhand.equals("crossbow"), "Schuss fehlt oder zu spät"), "Offhand Crossbow");
+        add(rule("Sein Wasser mit leerem Eimer aufnehmen, dann treffen", e -> e.is(USE) && e.item.equals("bucket"))
+                .req(e -> e.oppDist < 5, "Zu weit weg von ihm")
+                .then(30, Ev::critHit, "Kein Crit danach", e -> e.hit() && !e.crit, "Treffer war kein Crit"), "Draining");
+        add(rule("Perle weg, sofort essen", e -> e.use("ender_pearl"))
+                .then(60, e -> e.is(EATEN), "Nicht gegessen", hurt, "Beim Essen noch getroffen"), "Pearl Escape and Disengaging");
+        add(rule("Zieht er die Rüstung aus: reparieren und Perle hin", e -> e.use("experience_bottle"))
+                .then(60, e -> e.use("ender_pearl"), "Keine Perle zu ihm"), "Agro Mending");
+        add(rule("Zwei Kristalle direkt hintereinander zünden", e -> e.is(BOOM))
+                .then(20, e -> e.is(BOOM), "Nächste Explosion kam zu spät"), "Chaining");
+
         add(rule("Sweep, während du W hältst und dranbleibst", sweep)
                 .req(e -> e.w, "W nicht gehalten: du bist nicht drangeblieben"), "Followup Sweep");
         add(rule("Zwei Sweeps nacheinander, dabei strafen", sweep)
@@ -348,6 +381,7 @@ public final class Drills {
         if (history.size() > 30) history.remove(history.size() - 1);
         if (tries >= goal) {
             Store.cfg.best.merge(active.name, ok * 100 / goal, Math::max);
+            Extra.practised(active.name);
             if (ok == goal && goal >= 5) Store.cfg.known.add(active.name);
             Store.save();
             feedback = "Runde fertig " + ok + "/" + goal + " - " + feedback;
@@ -397,7 +431,9 @@ public final class Drills {
     private static final Set<String> USES = Set.of("Autohit", "Instant Shield", "Stun-Web", "Stun Web", "Lava", "Water", "Predict-Web",
             "Hit Web and Web Drain", "Mending", "First and Second Mend", "Healing Potion", "Potting", "Mirror Gapping", "Gapping", "Eating",
             "Saturation and Gap Timing", "Pearl Catch", "Pearl Catch and Pearl Tricks", "Hit Crystal", "Safe Anchor", "Flame Cart",
-            "Instant Cart", "Charge Attack", "Lunge Jump", "Momentum Backstab");
+            "Instant Cart", "Charge Attack", "Lunge Jump", "Momentum Backstab",
+            "Escaping Combos", "Hit Dodging", "Baits", "Repositioning", "Strafing and Movement", "Shield Dancing", "Momentum Break",
+            "Offhand Crossbow", "Draining", "Pearl Escape and Disengaging", "Agro Mending");
 
     private static final Set<String> IGNORED = Set.of("key.chat", "key.playerlist", "key.command", "key.screenshot",
             "key.fullscreen", "key.togglePerspective", "key.smoothCamera");
@@ -466,6 +502,12 @@ public final class Drills {
     }
 
     public static void tick() {
+        // Im Menü oder ohne Welt läuft kein Versuch weiter.
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || mc.gui.screen() != null) {
+            step = -1;
+            return;
+        }
         // Sobald er nach dem Schlag wieder landet, ist der Versuch vorbei.
         if (active != null && step >= 0 && AIR.contains(active.name)) {
             double h = Tracker.opponentHeight();

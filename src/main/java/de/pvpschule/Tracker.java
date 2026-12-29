@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
@@ -130,6 +131,9 @@ public final class Tracker {
         if (p.hurtTime > hurtTime && opponent != null && p.distanceTo(opponent) < 8) {
             Ev e = base(mc, Ev.T.HURT);
             e.player = opponent instanceof Player;
+            var look = p.getLookAngle();
+            double ox = opponent.getX() - p.getX(), oz = opponent.getZ() - p.getZ();
+            e.behind = (look.x * ox + look.z * oz) / Math.max(0.001, Math.sqrt(ox * ox + oz * oz)) < -0.2;
             emit(e);
             lastHurt = e.tick;
         }
@@ -279,11 +283,11 @@ public final class Tracker {
     /** Gegner: was im Fadenkreuz ist, sonst das Wesen in der Nähe, das deiner Blickrichtung am nächsten ist. */
     private static void findOpponent(Minecraft mc) {
         LivingEntity best = null;
-        if (mc.hitResult instanceof EntityHitResult hr && hr.getEntity() instanceof LivingEntity l) best = l;
+        if (mc.hitResult instanceof EntityHitResult hr && hr.getEntity() instanceof LivingEntity l && !type(l).equals("armor_stand")) best = l;
         if (best == null) {
             double bestScore = 999;
             for (Entity en : mc.level.entitiesForRendering()) {
-                if (en == mc.player || !(en instanceof LivingEntity l) || !l.isAlive()) continue;
+                if (en == mc.player || !(en instanceof LivingEntity l) || !l.isAlive() || type(l).equals("armor_stand")) continue;
                 double d = mc.player.distanceTo(l);
                 if (d > 8) continue;
                 // Spieler gehen vor Mobs.
@@ -351,10 +355,13 @@ public final class Tracker {
         } else if (t == null) {
             e.info = "Daneben: kein Gegner in der Nähe";
         } else {
-            e.info = e.dist > 3.2 ? String.format("Daneben: Gegner %.1f Blöcke weg, Reichweite ist 3", e.dist)
+            double reach = spear ? 4.5 : 3;
+            e.info = e.dist > reach + 0.2 ? String.format("Daneben: Gegner %.1f Blöcke weg, Reichweite ist %.1f", e.dist, reach)
                     : String.format("Daneben: Fadenkreuz %.0f Grad neben ihm", angle(mc, t));
         }
-        if (!hit && t != null && e.dist <= 3.2) e.aimType = aimType(mc, t);
+        // Wer einen Block anklickt (abbauen, Netz entfernen), hat nicht danebengeschlagen.
+        if (!hit && mc.hitResult instanceof BlockHitResult br && br.getType() == HitResult.Type.BLOCK) e.info = "Block angeklickt";
+        else if (!hit && t != null && e.dist <= 3.2) e.aimType = aimType(mc, t);
         emit(e);
         if (hit) lastHit = e.tick;
     }

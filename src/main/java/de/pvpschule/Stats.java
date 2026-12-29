@@ -15,6 +15,8 @@ public final class Stats {
         public int[] scores = new int[6];
         /** Häufigste Art der Fehlschläge in diesem Kampf. */
         public String aim = "Tracking";
+        /** "Technik|Fehler" aus der Auswertung dieses Kampfs. */
+        public List<String> todo = new ArrayList<>();
     }
 
     public static class Data {
@@ -60,7 +62,7 @@ public final class Stats {
         if (reports == null) {
             reports = new ArrayList<>();
             try {
-                var file = Store.dir().resolve("heute.json");
+                var file = Store.dir().resolve("heute2.json");
                 if (Files.exists(file)) {
                     Analyzer.Report[] saved = new Gson().fromJson(Files.readString(file), Analyzer.Report[].class);
                     if (saved != null) reports.addAll(Arrays.asList(saved));
@@ -82,7 +84,7 @@ public final class Stats {
     private static void saveReports() {
         try {
             Files.createDirectories(Store.dir());
-            Files.writeString(Store.dir().resolve("heute.json"), new Gson().toJson(reports));
+            Files.writeString(Store.dir().resolve("heute2.json"), new Gson().toJson(reports));
         } catch (Exception e) {
             System.err.println("[PvP-Schule] Auswertungen nicht gespeichert: " + e);
         }
@@ -124,11 +126,11 @@ public final class Stats {
                 List<Fight> list = recent(mode);
                 yield List.of("Aim: " + (list.isEmpty() ? "Tracking" : list.get(list.size() - 1).aim));
             }
-            case "Timing" -> List.of("Hit Select", "Standard-Crit");
-            case "Angriff" -> List.of("W-Tap", "Standard-Crit");
-            case "Abwehr" -> List.of("Jump Reset", "S-Crit");
-            case "Heilung" -> mode.contains("Pot") ? List.of("Healing Potion", "Gapping") : List.of("Gapping", "Eating");
-            default -> List.of("Hit Select", "S-Tap");
+            case "Timing" -> Recommend.pick(mode, 3, "timing", "late");
+            case "Angriff" -> Recommend.pick(mode, 4, "sprint", "crit", "combo_build");
+            case "Abwehr" -> Recommend.pick(mode, 4, "jumpreset", "combo_escape", "took_crit");
+            case "Heilung" -> Recommend.pick(mode, 3, "noheal", "ate_hit", "pot");
+            default -> Recommend.pick(mode, 3, "late", "firsthit", "range");
         };
     }
 
@@ -136,12 +138,12 @@ public final class Stats {
         return switch (mode) {
             case "Axe" -> List.of("Stun", "Autohit", "Instant Shield", "Standard-Crit", "Backstab");
             case "UHC" -> List.of("Stun-Web", "Lava", "Water", "W-Tap", "Predict-Web");
-            case "SMP" -> List.of("W-Tap", "Pearl Catch", "Mending", "Gapping");
+            case "SMP" -> List.of("W-Tap", "Cooldown Trick", "Pearl Catch", "Mending");
             case "DSMP" -> List.of("Stun-Web", "Cooldown Trick", "W-Tap", "Pearl Catch");
             case "Neth Pot", "Pot" -> List.of("W-Tap", "Healing Potion", "Potting", "Jump Reset");
             case "Mace" -> List.of("Stun Slam", "Attribute Swap", "Density Swap and Double Mace", "Pearl Catch");
             case "Crystal" -> List.of("Hit Crystal", "Safe Anchor", "Jump Reset", "Pearl Catch");
-            case "Cart" -> List.of("Flame Cart", "Instant Cart", "W-Tap");
+            case "Cart" -> List.of("Flame Cart", "Instant Cart", "Cart Defense");
             case "Spear" -> List.of("Jab", "Charge Attack", "Lunge Jump", "Spear Mace");
             default -> List.of("W-Tap", "S-Tap", "Standard-Crit", "Jump Reset", "Hit Select");
         };
@@ -151,6 +153,14 @@ public final class Stats {
     public static List<Task> plan(String mode) {
         Map<String, Task> out = new LinkedHashMap<>();
         List<Fight> list = recent(mode);
+        // Zuerst genau das, was in den letzten Kämpfen schiefging, neueste zuerst.
+        for (int f = list.size() - 1; f >= 0; f--) {
+            if (list.get(f).todo == null) continue;
+            for (String entry : list.get(f).todo) {
+                String[] part = entry.split("\\|", 2);
+                if (!(noHealing(mode) && (part[0].equals("Gapping") || part[0].equals("Eating")))) if (Recommend.allowed(part[0], mode)) put(out, part[0], "Schwäche: " + part[1]);
+            }
+        }
         List<Integer> order = new ArrayList<>(List.of(0, 1, 2, 3, 4, 5));
         order.sort(Comparator.comparingInt(i -> average(list, i)));
         for (int i : order) {
@@ -162,6 +172,10 @@ public final class Stats {
         }
         for (String name : basics(mode)) {
             if (!Store.cfg.known.contains(name)) put(out, name, "Grundlage für " + mode);
+        }
+        // Danach alles Übrige des Modus, damit nichts verborgen bleibt.
+        for (String name : Recommend.all(mode)) {
+            if (!Store.cfg.known.contains(name)) put(out, name, "Weiterlernen");
         }
         return new ArrayList<>(out.values());
     }
