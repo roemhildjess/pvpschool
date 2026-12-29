@@ -40,6 +40,9 @@ public final class Tracker {
     private static LivingEntity opponent;
     private static boolean opponentSwinging;
     private static int opponentHurt;
+    /** Blickrichtung und Gegnerposition der letzten Sekunde, um Aim-Fehler einzuordnen. */
+    private record Sample(long ms, Vec3 look, LivingEntity target, double x, double z) {}
+    private static final Deque<Sample> samples = new ArrayDeque<>();
     private static long lastWUp = -9999;
 
     /** Geklickt, aber noch nicht bestätigt, dass wirklich etwas platziert wurde. */
@@ -102,6 +105,13 @@ public final class Tracker {
             return;
         }
         findOpponent(mc);
+
+        long ms = System.currentTimeMillis();
+        if (samples.isEmpty() || ms - samples.peekLast().ms >= 30) {
+            samples.addLast(new Sample(ms, p.getLookAngle(), opponent,
+                    opponent == null ? 0 : opponent.getX(), opponent == null ? 0 : opponent.getZ()));
+            while (!samples.isEmpty() && ms - samples.peekFirst().ms > 800) samples.removeFirst();
+        }
 
         long window = mc.getWindow().handle();
         for (int code : KEYS) {
@@ -344,8 +354,40 @@ public final class Tracker {
             e.info = e.dist > 3.2 ? String.format("Daneben: Gegner %.1f Blöcke weg, Reichweite ist 3", e.dist)
                     : String.format("Daneben: Fadenkreuz %.0f Grad neben ihm", angle(mc, t));
         }
+        if (!hit && t != null && e.dist <= 3.2) e.aimType = aimType(mc, t);
         emit(e);
         if (hit) lastHit = e.tick;
+    }
+
+    /** Warum ging der Schlag daneben? Der Name ist zugleich die passende Übung. */
+    private static String aimType(Minecraft mc, LivingEntity t) {
+        if (height(mc, t) > 0.3) return "Jump Crit";
+        long ms = System.currentTimeMillis();
+        double turned = 0, side = 0, previous = 0;
+        int changes = 0;
+        Sample before = null;
+        double ax = t.getX() - mc.player.getX(), az = t.getZ() - mc.player.getZ();
+        double len = Math.max(0.001, Math.sqrt(ax * ax + az * az));
+        for (Sample s : samples) {
+            if (ms - s.ms <= 200) {
+                double dot = Math.max(-1, Math.min(1, s.look.dot(mc.player.getLookAngle())));
+                turned = Math.max(turned, Math.toDegrees(Math.acos(dot)));
+            }
+            if (s.target == t && before != null && before.target == t) {
+                // Bewegung quer zu deiner Blickrichtung.
+                double move = ((s.x - before.x) * -az + (s.z - before.z) * ax) / len;
+                side += Math.abs(move);
+                if (Math.abs(move) > 0.03) {
+                    if (previous * move < 0) changes++;
+                    previous = move;
+                }
+            }
+            before = s;
+        }
+        if (changes >= 2) return "Strafe";
+        if (turned > 25 || angle(mc, t) > 30) return "Flick";
+        if (angle(mc, t) < 8) return "Präzision";
+        return side > 0.5 ? "Tracking" : "Flick";
     }
 
     public static String opponentLine(Minecraft mc) {

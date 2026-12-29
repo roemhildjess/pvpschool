@@ -4,6 +4,8 @@ package de.pvpschule;
 public class Ev {
     public enum T { HIT, MISS, HURT, USE, EATEN, SWITCH, W_DOWN, W_UP, S_DOWN, S_UP, JUMP, PRESS, OPP_SWING, PLACED, BOOM, OPP_HURT }
     public boolean strafe;
+    /** Bei einem Fehlschlag: welche Aim-Übung dazu passt. */
+    public String aimType = "";
     public double oppDist = 99;
     public long sinceWUp = 9999;
     /** Zustand des Gegners in diesem Moment; near = Abstand des platzierten Blocks zu ihm. */

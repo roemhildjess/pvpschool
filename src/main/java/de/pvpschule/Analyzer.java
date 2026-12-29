@@ -16,7 +16,7 @@ public final class Analyzer {
     public record Problem(String title, String text, String fix, String technique, int severity) {}
 
     public static class Report {
-        public String headline = "", mode = "Sword", opponent = "";
+        public String headline = "", mode = "Sword", opponent = "", result = "", date = "", time = "";
         public int[] scores = new int[6];
         public final List<Row> rows = new ArrayList<>();
         public final List<Problem> problems = new ArrayList<>();
@@ -205,7 +205,10 @@ public final class Analyzer {
             }
             case MISS -> {
                 if (e.info.contains("Reichweite")) inc("missFar");
-                else if (e.info.contains("Grad")) inc("missAim");
+                else if (e.info.contains("Grad")) {
+                    inc("missAim");
+                    if (!e.aimType.isEmpty()) inc("aim:" + e.aimType);
+                }
                 if (e.item.endsWith("_spear")) inc("jabMiss");
             }
             case HURT -> hurtAt = t;
@@ -369,26 +372,31 @@ public final class Analyzer {
 
     private static int pct(int part, int all) { return all == 0 ? 0 : part * 100 / all; }
 
+    private static String aimReason(String type) {
+        return switch (type) {
+            case "Jump Crit" -> "er war in der Luft";
+            case "Strafe" -> "er hat die Richtung gewechselt";
+            case "Flick" -> "nach einer schnellen Drehung oder weit daneben";
+            case "Präzision" -> "knapp daneben";
+            default -> "er lief seitlich";
+        };
+    }
+
+    private static String aimFix(String type) {
+        return switch (type) {
+            case "Jump Crit" -> "Beim Springen die Maus senkrecht mitführen, erst klicken, wenn das Fadenkreuz wieder auf ihm liegt.";
+            case "Strafe" -> "Nach seinem Richtungswechsel nicht überziehen: kurz folgen, dann klicken.";
+            case "Flick" -> "Erst die Maus zu ihm bringen und stoppen, dann klicken. Nicht während der Bewegung.";
+            case "Präzision" -> "Auf die Körpermitte zielen statt auf den Rand.";
+            default -> "Maus gleichmäßig in seiner Geschwindigkeit mitziehen.";
+        };
+    }
+
     private static Problem prob(String title, String text, String fix, String technique, int severity) {
         return new Problem(title, text, fix, technique, severity);
     }
 
     private static String hearts(int tenths) { return String.format("%.1f", tenths / 20.0); }
-
-    private static void log(Report r) {
-        StringBuilder out = new StringBuilder("== " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")) + " " + r.headline + "\n");
-        for (Row row : r.rows) out.append(row.label()).append(": ").append(row.mine()).append(" / ").append(row.theirs()).append('\n');
-        for (String d : r.details) out.append(d).append('\n');
-        for (Problem x : r.problems) out.append("- ").append(x.title()).append(": ").append(x.text()).append(" -> ").append(x.fix()).append('\n');
-        for (String t : r.timeline) out.append(t).append('\n');
-        try {
-            java.nio.file.Files.createDirectories(Store.dir());
-            java.nio.file.Files.writeString(Store.dir().resolve("kaempfe.log"), out.toString(),
-                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
-        } catch (Exception ex) {
-            System.err.println("[PvP-Schule] Log: " + ex);
-        }
-    }
 
     public static void finish(Minecraft mc, String end) {
         if (!running) return;
@@ -399,8 +407,14 @@ public final class Analyzer {
         int swings = hits + misses, acc = pct(hits, swings);
         int special = pct(sprint + crits, hits);
 
+        // Heil-Tipps nur, wenn du überhaupt etwas zum Heilen dabeihattest.
+        boolean canHeal = !Stats.noHealing(mode) && (has("golden_apple") || has("splash_potion"));
+
         Report r = new Report();
         r.mode = mode;
+        r.result = end;
+        r.date = java.time.LocalDate.now().toString();
+        r.time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
         r.opponent = targetName.isEmpty() ? "unbekannt" : targetName;
         r.headline = end + " gegen " + r.opponent + " - " + mode + ", " + seconds + " s";
         r.scores = new int[]{
@@ -408,14 +422,14 @@ public final class Analyzer {
                 hits < 3 ? -1 : clamp(100 - pct(weak, hits) * 2),
                 hits < 3 ? -1 : clamp(special * 100 / 80),
                 oppHits < 3 ? -1 : clamp(100 - Math.max(0, oppBestCombo - 1) * 20 + pct(jumpResets, oppHits) / 2 - 10),
-                lowTicks == 0 && gaps + pots == 0 ? -1 : clamp(100 - gapsHit * 30 - badPots * 25 - (lowTicks > 100 && gaps + pots == 0 ? 60 : 0)),
+                !canHeal || lowTicks == 0 && gaps + pots == 0 ? -1 : clamp(100 - gapsHit * 30 - badPots * 25 - (lowTicks > 100 && gaps + pots == 0 ? 60 : 0)),
                 clamp(pct(hits, hits + oppHits) * 100 / 65)};
 
         r.rows.add(new Row("Treffer", "" + hits, "" + oppHits));
         r.rows.add(new Row("Trefferquote", acc + " %", oppSwings == 0 ? "?" : Math.min(100, pct(oppHits, oppSwings)) + " %"));
         r.rows.add(new Row("Längste Combo", "" + bestCombo, "" + oppBestCombo));
         r.rows.add(new Row("Crits", "" + crits, "~" + oppCrits));
-        r.rows.add(new Row("Goldäpfel", "" + gaps, "" + oppGaps));
+        if (!Stats.noHealing(mode)) r.rows.add(new Row("Goldäpfel", "" + gaps, "" + oppGaps));
         r.rows.add(new Row("Erster Treffer", firstHit == 1 ? "ja" : "nein", firstHit == 2 ? "ja" : "nein"));
         r.rows.add(new Row("Sprint-Treffer", "" + sprint, "-"));
         r.rows.add(new Row("Jump Resets", jumpResets + "/" + oppHits, "-"));
@@ -439,20 +453,32 @@ public final class Analyzer {
 
         // Fehler in jedem Modus
         if (c("missFar") >= 4) p.add(prob("Zu früh geklickt", c("missFar") + " Schläge außer Reichweite.", "Klick erst, wenn er deutlich im Nahbereich ist. Zähl innerlich: nah genug, dann ein Klick.", "Pick Hit", 2));
-        if (c("missAim") >= 4) p.add(prob("Am Ziel vorbei", c("missAim") + " Schläge neben ihm.", "Maus mit seiner Bewegung mitziehen statt ruckartig zu korrigieren. Strafe in die gleiche Richtung wie er.", "S-Tap", 2));
+        String aim = "Tracking";
+        int most = 0;
+        StringBuilder why = new StringBuilder();
+        for (String type : AimTrainer.MODES) {
+            int count = c("aim:" + type);
+            if (count == 0) continue;
+            why.append(why.length() == 0 ? "" : ", ").append(count).append("x ").append(aimReason(type));
+            if (count > most) {
+                most = count;
+                aim = type;
+            }
+        }
+        if (c("missAim") >= 3) p.add(prob("Am Ziel vorbei", c("missAim") + " Schläge neben ihm" + (why.length() == 0 ? "." : ": " + why + "."), aimFix(aim), "Aim: " + aim, c("missAim") >= 6 ? 3 : 2));
         if (hits >= 4 && pct(weak, hits) > 25) p.add(prob("Schwache Treffer", weak + " von " + hits + " ohne vollen Balken.", "Nach jedem Klick auf den Balken warten. Nicht spammen.", "Hit Select", 3));
         if (melee && hits >= 5 && special < 50) p.add(prob("Kaum Sprint-Treffer und Crits", "Nur " + special + " % deiner Treffer haben Rückstoß oder Extraschaden.", "Nach jedem Treffer W kurz lösen und neu drücken.", "W-Tap", 3));
         if (melee && hits >= 6 && c("resets") * 3 < hits) p.add(prob("Sprint nicht zurückgesetzt", "Nur " + c("resets") + " Resets bei " + hits + " Treffern.", "W-Tap oder S-Tap direkt im Moment des Treffers.", "W-Tap", 2));
         if (melee && hits >= 8 && crits == 0) p.add(prob("Kein einziger Crit", "Du hast nie fallend getroffen.", "Nach seinem Treffer springen und beim Fallen schlagen.", "Standard-Crit", 2));
         if (oppHits >= 5 && jumpResets * 4 < oppHits) p.add(prob("Kaum Jump Resets", jumpResets + " bei " + oppHits + " kassierten Treffern.", "Beim roten Aufleuchten springen, Leertaste nicht gedrückt halten.", "Jump Reset", 2));
         if (oppBestCombo >= 4) p.add(prob("In Combos gefangen", "Er traf dich " + oppBestCombo + "x in Folge.", "Spätestens beim 3. Treffer: S halten, Jump Reset, dann zur Seite raus.", "S-Crit", 3));
-        if (reaction > 450) p.add(prob("Später Konter", "Im Schnitt " + reaction + " ms nach seinem Treffer.", "Fadenkreuz auf ihm lassen und direkt beim Aufleuchten klicken.", "Hit Select", 1));
+        if (reaction > 450) p.add(prob("Später Konter", "Im Schnitt " + reaction + " ms nach seinem Treffer.", "Fadenkreuz auf ihm lassen und direkt beim Aufleuchten klicken.", "Aim: Reaktions-Flick", 1));
         if (firstHit == 2) p.add(prob("Ersten Treffer verloren", "Er hat den Kampf eröffnet.", "Mit Sprint-Treffer am Reichweitenrand rein oder bewusst kontern.", "Hit Select", 1));
-        if (c("closeTicks") > 100 && strafe < 20 && !mode.equals("Crystal")) p.add(prob("Kaum gestraft", "Nur " + strafe + " % der Nahkampfzeit mit A oder D.", "Kreise um ihn und wechsle die Richtung nach ein bis zwei Treffern.", "Sweep Combo", 1));
-        if (ticks > 100 && pct(standStill, ticks) > 20) p.add(prob("Stehen geblieben", pct(standStill, ticks) + " % der Zeit still in seiner Nähe.", "Immer eine Bewegungstaste halten.", "S-Tap", 2));
+        if (c("closeTicks") > 100 && strafe < 20 && !mode.equals("Crystal")) p.add(prob("Kaum gestraft", "Nur " + strafe + " % der Nahkampfzeit mit A oder D.", "Kreise um ihn und wechsle die Richtung nach ein bis zwei Treffern.", "", 1));
+        if (ticks > 100 && pct(standStill, ticks) > 20) p.add(prob("Stehen geblieben", pct(standStill, ticks) + " % der Zeit still in seiner Nähe.", "Immer eine Bewegungstaste halten.", "", 2));
         if (oppGaps > 0 && oppGapsPunished == 0) p.add(prob("Sein Essen nicht bestraft", "Er aß " + oppGaps + "x ungestört.", "Sobald er isst: sprinten und Sprint-Treffer setzen.", "W-Tap", 2));
         if (gapsHit > 0) p.add(prob("Beim Essen getroffen", gapsHit + " von " + gaps + " Äpfeln.", "Erst wegstoßen, Netz oder Perle, dann essen.", "Gapping", 2));
-        if (lowTicks > 100 && gaps + pots == 0) p.add(prob("Nicht geheilt", lowTicks / 20 + " s unter 4 Herzen ohne Heilung.", "Ab 5 Herzen lösen und heilen.", "Gapping", 3));
+        if (canHeal && lowTicks > 100 && gaps + pots == 0) p.add(prob("Nicht geheilt", lowTicks / 20 + " s unter 4 Herzen ohne Heilung.", "Ab 5 Herzen lösen und heilen.", "Gapping", 3));
 
         switch (mode) {
             case "Sword" -> {
@@ -545,13 +571,14 @@ public final class Analyzer {
         List<String> counters = Store.data.counters.get(mode);
         if (counters != null) for (String c : counters) r.counters.add(c.replace("=", " -> "));
         last = r;
-        log(r);
+        Stats.addReport(r);
 
         Stats.Fight f = new Stats.Fight();
         f.mode = mode;
         f.result = end;
         f.date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM. HH:mm"));
         f.scores = r.scores;
+        f.aim = aim;
         Stats.add(f);
 
         mc.player.sendSystemMessage(Component.literal("§6[PvP-Schule] " + end + ": " + p.size() + " Punkte zum Üben. §eMenü (O) > Letzte Auswertung"));

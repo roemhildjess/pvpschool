@@ -157,14 +157,16 @@ public final class Screens {
             card(g, left, y, w, "Techniken", "Alle Techniken mit Üben", ACCENT, () -> open(new Techniques(this)));
             card(g, right, y, w, "Mein Lernplan", "Pro Modus, aus deinen Kämpfen", ACCENT, () -> open(new PlanScreen(this)));
             y += 36;
-            card(g, left, y, w, "Letzte Auswertung", Analyzer.last == null ? "Noch kein Kampf" : Analyzer.last.headline, BLUE, () -> open(report(this)));
+            card(g, left, y, w, "Auswertungen heute", Stats.today().isEmpty() ? "Noch kein Kampf" : Stats.today().size() + " Kämpfe", BLUE, () -> open(report(this)));
             card(g, right, y, w, "Übungsversuche", Drills.history.size() + " gespeichert", BLUE, () -> open(history(this)));
             y += 36;
             card(g, left, y, w, "Konter", "Er macht das, du machst das", GREY, () -> open(new Pages(this, "Konter", Store.data.counters)));
             card(g, right, y, w, "Wissen", "Items, Fehler, Wörterbuch", GREY, () -> open(new Pages(this, "Wissen", Store.data.pages)));
             y += 36;
-            card(g, left, y, w, "Quiz", "Teste dein Wissen", GREY, () -> open(new Quiz(this)));
-            card(g, right, y, w, "Einstellungen", "HUD, Debug, Analyse", GREY, () -> open(new HudSettings(this)));
+            card(g, left, y, w, "Aim Trainer", "6 Übungen von der Website", ACCENT, () -> open(new AimTrainer(this, "Flick")));
+            card(g, right, y, w, "Quiz", "Teste dein Wissen", GREY, () -> open(new Quiz(this)));
+            y += 36;
+            card(g, left, y, width0, "Einstellungen", "HUD, Debug, Analyse", GREY, () -> open(new HudSettings(this)));
             return y + 36;
         }
     }
@@ -172,13 +174,37 @@ public final class Screens {
     public static Screen report(Screen parent) { return new ReportScreen(parent); }
 
     static class ReportScreen extends Base {
-        private int tab;
+        private int tab, index = -1;
+        private boolean list;
 
         ReportScreen(Screen parent) { super("Kampf-Auswertung", parent); }
 
         @Override int content(GuiGraphicsExtractor g, int y) {
-            Analyzer.Report r = Analyzer.last;
-            if (r == null) return text(g, "Noch keine Auswertung. Starte im Menü die 1v1-Analyse.", y + 6, WHITE);
+            List<Analyzer.Report> all = Stats.today();
+            if (all.isEmpty()) return text(g, "Heute noch keine Auswertung. Starte im Menü die 1v1-Analyse.", y + 6, WHITE);
+            if (index < 0 || index >= all.size()) index = all.size() - 1;
+            int third = (width0 - 6) / 3;
+            button(g, left, y, third, "◀ Früher", PANEL, () -> { index = Math.max(0, index - 1); list = false; scroll = 0; });
+            button(g, left + third + 3, y, third, list ? "Zurück zum Kampf" : "Alle heute (" + all.size() + ")", list ? HOVER : PANEL,
+                    () -> { list = !list; scroll = 0; });
+            button(g, left + 2 * (third + 3), y, third, "Später ▶", PANEL, () -> { index = Math.min(all.size() - 1, index + 1); list = false; scroll = 0; });
+            y += 24;
+            if (list) {
+                String common = Stats.commonProblem();
+                if (!common.isEmpty()) y = text(g, "Heute am häufigsten: " + common, y, ACCENT) + 4;
+                for (int i = all.size() - 1; i >= 0; i--) {
+                    int n = i;
+                    Analyzer.Report other = all.get(i);
+                    card(g, left, y, width0, other.time + "  " + other.result + " gegen " + other.opponent + " (" + other.mode + ")",
+                            other.problems.isEmpty() ? "Keine groben Fehler" : other.problems.size() + " Fehler, zuerst: " + other.problems.get(0).title(),
+                            other.result.equals("Sieg") ? GREEN : other.result.equals("Niederlage") ? RED : GREY,
+                            () -> { index = n; list = false; scroll = 0; });
+                    y += 36;
+                }
+                return y;
+            }
+            Analyzer.Report r = all.get(index);
+            y = text(g, "Kampf " + (index + 1) + " von " + all.size() + " um " + r.time + " Uhr", y, GREY) + 2;
             y = text(g, r.headline, y, ACCENT) + 4;
             String[] tabs = {"Fehler", "Modus", "Vergleich", "Verlauf", "Konter"};
             int w = (width0 - 12) / 5;
@@ -188,7 +214,9 @@ public final class Screens {
             }
             y += 24;
             if (tab == 0) {
-                for (int i = 0; i < 6; i++) y = bar(g, Stats.CATEGORIES[i], r.scores[i], y);
+                for (int i = 0; i < 6; i++) {
+                    if (i != 4 || !Stats.noHealing(r.mode)) y = bar(g, Stats.CATEGORIES[i], r.scores[i], y);
+                }
                 y = heading(g, r.problems.isEmpty() ? "Keine groben Fehler erkannt" : "Das lief falsch (klicken zum Üben)", y);
                 int number = 1;
                 for (Analyzer.Problem p : r.problems) {
@@ -196,8 +224,10 @@ public final class Screens {
                     y = text(g, number++ + ". " + p.title() + level, y, p.severity() == 3 ? RED : ACCENT);
                     y = text(g, p.text(), y, WHITE);
                     y = text(g, "Besser: " + p.fix(), y, GREEN) + 2;
-                    button(g, left + 6, y, width0 - 12, "Üben: " + p.technique(), PANEL, () -> practise(p.technique()));
-                    y += 24;
+                    if (!p.technique().isEmpty()) {
+                        button(g, left + 6, y, width0 - 12, "Üben: " + p.technique(), PANEL, () -> practise(p.technique()));
+                        y += 24;
+                    } else y += 6;
                 }
                 if (!r.strengths.isEmpty()) {
                     y = heading(g, "Das war gut", y);
@@ -228,6 +258,11 @@ public final class Screens {
     }
 
     static void practise(String name) {
+        if (name.startsWith("Aim: ")) {
+            Minecraft mc = Minecraft.getInstance();
+            mc.gui.setScreen(new AimTrainer(mc.gui.screen(), name.substring(5)));
+            return;
+        }
         Store.Tech t = Store.find(name);
         if (t == null) return;
         Drills.start(t);
@@ -258,7 +293,9 @@ public final class Screens {
             y = text(g, list.isEmpty() ? "Noch keine Kämpfe in " + name + ". Der Plan zeigt die Grundlagen."
                     : "Letzte " + list.size() + " Kämpfe, " + wins + " Siege", y, GREY) + 3;
             if (!list.isEmpty()) {
-                for (int i = 0; i < 6; i++) y = bar(g, Stats.CATEGORIES[i], Stats.average(list, i), y);
+                for (int i = 0; i < 6; i++) {
+                    if (i != 4 || !Stats.noHealing(name)) y = bar(g, Stats.CATEGORIES[i], Stats.average(list, i), y);
+                }
             }
             y = heading(g, "Als Nächstes üben", y);
             List<Stats.Task> plan = Stats.plan(name);
@@ -267,7 +304,10 @@ public final class Screens {
             for (Stats.Task t : plan) {
                 Integer best = Store.cfg.best.get(t.tech().name);
                 String title = n++ + ". " + t.tech().name + (best == null ? "" : "  (Bestwert " + best + " %)");
-                card(g, left, y, width0, title, t.reason(), t.reason().startsWith("Schwäche") ? RED : ACCENT, () -> open(detail(this, t.tech())));
+                card(g, left, y, width0, title, t.reason(), t.reason().startsWith("Schwäche") ? RED : ACCENT, () -> {
+                    if (t.tech().name.startsWith("Aim: ")) practise(t.tech().name);
+                    else open(detail(this, t.tech()));
+                });
                 y += 36;
             }
             List<String> path = Store.data.path.get(name);

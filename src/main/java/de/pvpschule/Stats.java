@@ -13,6 +13,8 @@ public final class Stats {
     public static class Fight {
         public String mode = "Sword", result = "", date = "";
         public int[] scores = new int[6];
+        /** Häufigste Art der Fehlschläge in diesem Kampf. */
+        public String aim = "Tracking";
     }
 
     public static class Data {
@@ -51,6 +53,54 @@ public final class Stats {
         }
     }
 
+    private static List<Analyzer.Report> reports;
+
+    /** Auswertungen von heute, älteste zuerst. Ältere Tage werden gelöscht. */
+    public static List<Analyzer.Report> today() {
+        if (reports == null) {
+            reports = new ArrayList<>();
+            try {
+                var file = Store.dir().resolve("heute.json");
+                if (Files.exists(file)) {
+                    Analyzer.Report[] saved = new Gson().fromJson(Files.readString(file), Analyzer.Report[].class);
+                    if (saved != null) reports.addAll(Arrays.asList(saved));
+                }
+            } catch (Exception e) {
+                System.err.println("[PvP-Schule] Auswertungen nicht lesbar: " + e);
+            }
+        }
+        String day = java.time.LocalDate.now().toString();
+        if (reports.removeIf(r -> !day.equals(r.date))) saveReports();
+        return reports;
+    }
+
+    public static void addReport(Analyzer.Report r) {
+        today().add(r);
+        saveReports();
+    }
+
+    private static void saveReports() {
+        try {
+            Files.createDirectories(Store.dir());
+            Files.writeString(Store.dir().resolve("heute.json"), new Gson().toJson(reports));
+        } catch (Exception e) {
+            System.err.println("[PvP-Schule] Auswertungen nicht gespeichert: " + e);
+        }
+    }
+
+    /** Fehler, der heute in den meisten Kämpfen vorkam, sonst leer. */
+    public static String commonProblem() {
+        Map<String, Integer> count = new HashMap<>();
+        for (Analyzer.Report r : today()) for (Analyzer.Problem p : r.problems) count.merge(p.title(), 1, Integer::sum);
+        return count.entrySet().stream().filter(e -> e.getValue() > 1).max(Map.Entry.comparingByValue())
+                .map(e -> e.getKey() + " (in " + e.getValue() + " Kämpfen)").orElse("");
+    }
+
+    /** Kits ohne Heil-Items: dort gibt es weder Heilungs-Note noch Heil-Tipps. */
+    public static boolean noHealing(String mode) {
+        return mode.equals("Sword") || mode.equals("Axe");
+    }
+
     /** Die letzten fünf Kämpfe eines Modus. */
     public static List<Fight> recent(String mode) {
         List<Fight> list = new ArrayList<>(fights().stream().filter(f -> f.mode.equals(mode)).toList());
@@ -70,7 +120,10 @@ public final class Stats {
 
     public static List<String> techniques(String category, String mode) {
         return switch (category) {
-            case "Aim" -> List.of("S-Tap", "Uppercut");
+            case "Aim" -> {
+                List<Fight> list = recent(mode);
+                yield List.of("Aim: " + (list.isEmpty() ? "Tracking" : list.get(list.size() - 1).aim));
+            }
             case "Timing" -> List.of("Hit Select", "Standard-Crit");
             case "Angriff" -> List.of("W-Tap", "Standard-Crit");
             case "Abwehr" -> List.of("Jump Reset", "S-Crit");
@@ -102,7 +155,7 @@ public final class Stats {
         order.sort(Comparator.comparingInt(i -> average(list, i)));
         for (int i : order) {
             int avg = average(list, i);
-            if (avg < 0 || avg >= 70) continue;
+            if (avg < 0 || avg >= 70 || i == 4 && noHealing(mode)) continue;
             for (String name : techniques(CATEGORIES[i], mode)) {
                 put(out, name, "Schwäche " + CATEGORIES[i] + ": " + avg + "/100 in " + list.size() + " Kämpfen");
             }
@@ -114,6 +167,15 @@ public final class Stats {
     }
 
     private static void put(Map<String, Task> out, String name, String reason) {
+        if (name.startsWith("Aim: ")) {
+            Store.Tech t = new Store.Tech();
+            t.name = name;
+            t.mode = "Aim";
+            t.text = AimTrainer.describe(name.substring(5));
+            t.warn = t.steps = "";
+            out.putIfAbsent(name, new Task(t, reason));
+            return;
+        }
         for (Store.Tech t : Store.data.tech) {
             if (t.name.equals(name)) {
                 out.putIfAbsent(name, new Task(t, reason));
