@@ -76,7 +76,7 @@ public final class Screens {
             scroll = Math.min(scroll, maxScroll);
         }
 
-        private void area(int x, int y, int w, int h, Runnable action) {
+        void area(int x, int y, int w, int h, Runnable action) {
             areas.add(new Area(x, y, w, h, action));
         }
 
@@ -166,6 +166,8 @@ public final class Screens {
             card(g, right, y, w, "Gegner", Extra.data().rivals.size() + " im Notizbuch", BLUE, () -> open(new Rivals(this)));
             y += 36;
             card(g, left, y, width0, "Langzeit-Analyse", "Alle Modi nach Tag, Woche, Monat, Jahr", ACCENT, () -> open(new History(this)));
+            y += 36;
+            card(g, left, y, width0, "Videos", Videos.ALL.size() + " Clips mit Zeitlupe", ACCENT, () -> open(new VideoList(this)));
             y += 36;
             card(g, left, y, w, "Techniken", "Alle Techniken mit Üben", ACCENT, () -> open(new Techniques(this)));
             card(g, right, y, w, "Mein Lernplan", "Pro Modus, aus deinen Kämpfen", ACCENT, () -> open(new PlanScreen(this)));
@@ -268,6 +270,18 @@ public final class Screens {
             y = text(g, "Kämpfe insgesamt: " + Archive.data().fights.size(), y, WHITE) + 4;
             button(g, left, y, width0, "Alles als Tabelle exportieren (CSV)", PANEL, () -> message = Archive.export());
             return text(g, message, y + 24, GREEN);
+        }
+    }
+
+    static class VideoList extends Base {
+        VideoList(Screen parent) { super("Videos", parent); }
+
+        @Override int content(GuiGraphicsExtractor g, int y) {
+            for (Videos.Clip clip : Videos.ALL) {
+                card(g, left, y, width0, "▶ " + clip.title(), String.join(", ", clip.techniques()), ACCENT, () -> open(new Videos.Player(this, clip)));
+                y += 36;
+            }
+            return y;
         }
     }
 
@@ -435,7 +449,10 @@ public final class Screens {
             int w = (width0 - 6) / 2;
             for (int i = 0; i < names.size(); i++) {
                 String name = names.get(i);
-                button(g, left + (i % 2) * (w + 6), y + (i / 2) * 21, w, "Üben: " + name, PANEL, () -> practise(name));
+                int x = left + (i % 2) * (w + 6), row = y + (i / 2) * 21;
+                List<Videos.Clip> clips = Videos.of(name);
+                button(g, x, row, clips.isEmpty() ? w : w - 22, "Üben: " + name, PANEL, () -> practise(name));
+                if (!clips.isEmpty()) button(g, x + w - 20, row, 20, "▶", 0xFF3A3215, () -> open(new Videos.Player(this, clips.get(0))));
             }
             return y + (names.size() + 1) / 2 * 21;
         }
@@ -540,7 +557,7 @@ public final class Screens {
             for (Store.Tech t : Store.data.tech) {
                 if (q.isEmpty() ? !t.mode.equals(mode) : !(t.name + " " + t.text).toLowerCase(Locale.ROOT).contains(q)) continue;
                 boolean known = Store.cfg.known.contains(t.name);
-                card(g, left, y, width0, (known ? "✔ " : "") + t.name, (Drills.hasRule(t.name) ? "Automatisch: " : "Selbst zählen: ") + t.text,
+                card(g, left, y, width0, (known ? "✔ " : "") + t.name + (Videos.of(t.name).isEmpty() ? "" : "  ▶ Video"), (Drills.hasRule(t.name) ? "Automatisch: " : "Selbst zählen: ") + t.text,
                         known ? GREEN : Drills.hasRule(t.name) ? ACCENT : GREY, () -> open(detail(this, t)));
                 y += 36;
             }
@@ -558,7 +575,12 @@ public final class Screens {
                     if (!Store.cfg.known.remove(tech.name)) Store.cfg.known.add(tech.name);
                     Store.save();
                 });
-                y = heading(g, "So geht's", y + 20);
+                y += 20;
+                for (Videos.Clip clip : Videos.of(tech.name)) {
+                    button(g, left, y, width0, "▶ Video ansehen: " + clip.title(), 0xFF3A3215, () -> open(new Videos.Player(this, clip)));
+                    y += 21;
+                }
+                y = heading(g, "So geht's", y);
                 y = text(g, tech.text, y, WHITE) + 3;
                 if (!tech.warn.isEmpty()) y = text(g, "Vorsicht: " + tech.warn, y, RED) + 3;
                 int i = 1;
