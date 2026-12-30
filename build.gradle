@@ -1,5 +1,5 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.19.4' }
-version = '3.3.0'
+version = '3.9.0'
 group = 'de.pvpschule'
 base { archivesName = 'pvpschule' }
 dependencies {
@@ -9,3 +9,5 @@ dependencies {
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+// Videos liegen in config/pvpschule/videos, nicht in der Mod.
+processResources { exclude 'assets/pvpschule/videos/**' }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "pvpschule",
-  "version": "3.3.0",
+  "version": "3.9.0",
   "name": "Die PvP-Schule",
   "description": "PvP lernen: Techniken üben mit HUD und Kampf-Analyse.",
   "environment": "client",
