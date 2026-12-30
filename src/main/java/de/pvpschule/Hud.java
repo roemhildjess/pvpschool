@@ -31,7 +31,7 @@ public final class Hud {
         Font font = mc.font;
         List<Line> lines = new ArrayList<>();
         if (Drills.active != null) {
-            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v3.9.0]", 0xFFF0B92B);
+            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v4.3.0]", 0xFFF0B92B);
             add(lines, font, Drills.task(), 0xFFFFFFFF);
             Extra.Daily daily = Extra.daily();
             if (daily.tasks.contains(Drills.active.name))

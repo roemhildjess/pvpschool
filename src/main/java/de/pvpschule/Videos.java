@@ -8,6 +8,9 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.SourceDataLine;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.Files;
@@ -125,7 +128,51 @@ public final class Videos {
             clip("niiners_hook", "Niiners Hook", "Niiners Hook"),
             clip("ching_woks", "Ching Woks Salad Tosser", "Ching Woks Salad Tosser"),
             clip("instant_shield", "Instant Shielding", "Instant Shield"),
-            clip("offhand_xbow", "Offhand Crossbow Finisher", "Offhand Crossbow"));
+            clip("offhand_xbow", "Offhand Crossbow Finisher", "Offhand Crossbow"),
+            clip("disengaging", "Disengaging", "Pearl Escape and Disengaging"),
+            clip("pearl_chasing", "Pearl Chasing", "Pressure and Pearl Chase"),
+            clip("mending1", "Mending", "Mending", "First and Second Mend"),
+            clip("mending2", "Mending (2)", "Mending"),
+            clip("shield_dance2", "Shield Dancing (2)", "Shield Dancing"),
+            clip("aggressive_shields", "Aggressive Shields", "Shield Use", "Shield Tricks"),
+            clip("defensive_shields", "Defensive Shields", "Shield Use", "Shield Tricks"),
+            clip("shielding1", "Shielding", "Shield Use", "Shielding in 1.21"),
+            clip("shielding2", "Shielding (2)", "Shield Use", "Shielding in 1.21"),
+            clip("bowing", "Bowing", "Bow and Crossbow"),
+            clip("head_web", "Head Webbing", "Head Web"),
+            clip("water", "Water Placement", "Water"),
+            clip("stun_web", "Stun Webbing", "Stun-Web"),
+            clip("punish_heals", "Heilen bestrafen", "Healing and Game Sense"),
+            clip("reload_bait", "Reload Bait", "Crossbow, Bow and Reload Bait"),
+            clip("axe_bait", "Axe Baiting", "Axe Bait and Pearl Drag"),
+            clip("jump_pearl", "Jump Pearling", "Pearl Catch and Pearl Tricks"),
+            clip("nokb_swap", "No Knockback Swapping", "No Knockback Swap"),
+            clip("agro_mend", "Agro Mending", "Agro Mending"),
+            clip("cooldown_trick", "Cooldown Trick", "Cooldown Trick"),
+            clip("shield_piercing", "Shield Piercing", "Elytra Attacks"),
+            clip("backslam", "Backslam", "Backslam and Jump Boost"),
+            clip("force_grapple", "Force Grappling", "Force Grapple and Wind Burst Counter"),
+            clip("pearl_horizontal", "Horizontal Pearl Catching", "Pearl Catch and Pearl Tricks", "Pearl Catch"),
+            clip("pearl_down", "Downwards Pearl Catching", "Pearl Catch and Pearl Tricks", "Pearl Catch"),
+            clip("pearl_vertical", "Vertical Pearl Catching", "Pearl Catch and Pearl Tricks", "Pearl Catch"),
+            clip("elytra_offhand", "Elytra in der Zweithand", "Elytra Swap"),
+            clip("elytra_drain", "Elytra Shield Draining", "Shield Draining", "Elytra Attacks"),
+            clip("elytra_backstab", "Elytra Backstab", "Elytra Attacks"),
+            clip("elytra_stun", "Elytra Stun Slamming", "Elytra Attacks", "Stun Slam"),
+            clip("elytra_swap", "Elytra Swapping", "Elytra Swap"),
+            clip("density_swap", "Density Swap", "Density Swap and Double Mace"),
+            clip("breach_swap", "Breach Swap", "Attribute Swap"),
+            clip("stun_slam", "Stun Slamming", "Stun Slam"),
+            clip("pearl_drag", "Pearl Drag", "Axe Bait and Pearl Drag"),
+            clip("pearl_catch", "Pearl Catch", "Pearl Catch"),
+            clip("safe_anchor", "Safe Anchoring", "Safe Anchor"),
+            clip("how_to_shield", "How to Shield", "Shield Use"),
+            clip("hit_crystal", "Hit Crystal", "Hit Crystal"),
+            clip("wind_potting", "Wind Charge Potting", "Potting"),
+            clip("ledge_dash", "Ledge Dash", "Ledge Dash"),
+            clip("no_damage_tick", "No Damage Tick", "No Damage Tick and Fire Tick"),
+            clip("fire_tick", "Fire Tick", "No Damage Tick and Fire Tick"),
+            clip("fake_pearl", "Fake Pearl", "Fake Pearl"));
 
     public static List<Clip> of(String technique) {
         return ALL.stream().filter(c -> c.techniques.contains(technique)).toList();
@@ -163,6 +210,11 @@ public final class Videos {
     public static class Player extends Screens.Base {
         private static final double[] SPEEDS = {0.1, 0.25, 0.5, 0.75, 1};
         private static double speed = 1;
+        private static int volume = 80;
+        private static final int RATE = 32000;
+        private volatile double seconds;
+        private volatile boolean audible;
+        private Thread sound;
 
         private record Frame(int index, int[] pixels) {}
 
@@ -186,7 +238,15 @@ public final class Videos {
         }
 
         private void load() {
-            try (InputStream raw = find(clip.file + ".pvpv")) {
+            InputStream found = null;
+            try {
+                // Erst die HD-Fassung, sonst die alte.
+                found = find(clip.file + ".pv2");
+                if (found == null) found = find(clip.file + ".pvpv");
+            } catch (IOException e) {
+                System.err.println("[PvP-Schule] Video-Ordner nicht lesbar: " + e);
+            }
+            try (InputStream raw = found) {
                 if (raw == null) throw new FileNotFoundException(clip.file + ".pvpv fehlt. Lege die Video-ZIPs in den Ordner config/pvpschule/videos");
                 DataInputStream in = new DataInputStream(new BufferedInputStream(raw));
                 fps = in.readInt();
@@ -217,6 +277,51 @@ public final class Videos {
             }
         }
 
+        /** Ton in kleinen Stücken ausgeben; weicht er vom Bild ab, springt er nach. */
+        private void playSound() {
+            try (InputStream raw = find(clip.file + ".pcm")) {
+                if (raw == null) return;
+                byte[] bytes = raw.readAllBytes();
+                short[] pcm = new short[bytes.length / 2];
+                for (int i = 0; i < pcm.length; i++) pcm[i] = (short) ((bytes[2 * i] & 0xFF) | (bytes[2 * i + 1] << 8));
+                if (pcm.length < 2) return;
+                AudioFormat format = new AudioFormat(RATE, 16, 1, true, false);
+                try (SourceDataLine line = AudioSystem.getSourceDataLine(format)) {
+                    line.open(format, 6400);
+                    line.start();
+                    byte[] out = new byte[1280];
+                    double at = 0;
+                    while (!closed) {
+                        if (!audible || volume == 0) {
+                            line.flush();
+                            Thread.sleep(10);
+                            continue;
+                        }
+                        double target = seconds * RATE;
+                        if (Math.abs(at - target) > RATE * 0.2) at = target;
+                        double step = speed;
+                        for (int i = 0; i < out.length / 2; i++) {
+                            int index = (int) at;
+                            int value = 0;
+                            if (index >= 0 && index + 1 < pcm.length) {
+                                double part = at - index;
+                                value = (int) ((pcm[index] * (1 - part) + pcm[index + 1] * part) * volume / 100.0);
+                            }
+                            out[2 * i] = (byte) value;
+                            out[2 * i + 1] = (byte) (value >> 8);
+                            at += step;
+                        }
+                        line.write(out, 0, out.length);
+                    }
+                    line.flush();
+                }
+            } catch (InterruptedException stop) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                System.err.println("[PvP-Schule] Ton nicht abspielbar: " + e);
+            }
+        }
+
         /** Läuft nur im Zeichen-Thread: neues Bild in die Textur kopieren. */
         private void upload() {
             Frame frame = ready.getAndSet(null);
@@ -239,6 +344,9 @@ public final class Videos {
                 worker = new Thread(this::load, "pvpschule-video");
                 worker.setDaemon(true);
                 worker.start();
+                sound = new Thread(this::playSound, "pvpschule-ton");
+                sound.setDaemon(true);
+                sound.start();
             }
             if (error != null) return text(g, error, y + 8, Screens.RED);
 
@@ -252,6 +360,8 @@ public final class Videos {
             }
             lastNanos = now;
             upload();
+            seconds = position / fps;
+            audible = playing && hasPicture;
 
             // Bild so groß wie möglich, die Knöpfe bleiben darunter sichtbar.
             int w = width0;
@@ -293,12 +403,16 @@ public final class Videos {
                 button(g, left + i * (sw + 3), y, sw, label, speed == value ? Screens.HOVER : Screens.PANEL, () -> speed = value);
             }
             y += 21;
-            return text(g, String.format("%.1f s / %.1f s", position / fps, (double) all.length / fps), y, Screens.GREY);
+            button(g, left, y, 60, "Ton -", Screens.PANEL, () -> volume = Math.max(0, volume - 20));
+            button(g, left + 63, y, 60, "Ton +", Screens.PANEL, () -> volume = Math.min(100, volume + 20));
+            return text(g, String.format("                      Lautstärke %d %%   %.1f s / %.1f s", volume, position / fps, (double) all.length / fps), y + 5, Screens.GREY) + 8;
         }
 
         @Override public void removed() {
             closed = true;
             worker = null;
+            sound = null;
+            audible = false;
             if (texture != null) minecraft.getTextureManager().release(TEXTURE);
             texture = null;
             image = null;

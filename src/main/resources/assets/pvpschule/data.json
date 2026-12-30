@@ -1099,6 +1099,41 @@
 "Lunge Jump=Zur Seite drehen und sein Landen bestrafen",
 "Spear Mace=Pearl weg, sobald er abhebt",
 "Er hält Abstand=Schild, Pearl oder Bow"
+],
+"Pot": [
+"Er wirft Tränke=Dicht dran bleiben und seine Heilung mitnehmen",
+"Backstep Pots=Mit Sprint Hit nachsetzen",
+"Vertical Pots=Stehlen oder in dem Moment treffen",
+"Er isst Golden Apple=Mirror Gapping",
+"Momentum Gap=Nicht abreißen lassen, W-Tap",
+"Crit Chain=S-Tap und Jump Reset",
+"Mending=Mend Aggro",
+"Totem Aggro=Abstand, essen, erst dann zurück",
+"Refill im Inventar=Sofort Druck machen",
+"Strafe=Ruhig folgen, erst klicken wenn sicher"
+],
+"DSMP": [
+"Knockback Sword=Jump Reset und Pearl zurück",
+"Schild Stall=Cooldown Trick",
+"Shield Bait=Verzögert schlagen",
+"Pearl Flucht=Sofort hinterher perlen",
+"Mending=Agro Mending: eine Pearl hin, solange die Rüstung ab ist",
+"Golden Apple am Rand=Mitessen oder critten",
+"Aggressive Crit Chain=Schild oder Pearl raus",
+"Axe Baiting=Sword ohne Knockback und dranbleiben",
+"Totem in der Zweithand=Sein Schild fehlt: mit Crits drücken",
+"Strength und Speed=Defensiv warten, bis du selbst gebufft bist",
+"Cobwebs unter mir=Wasser auf der Seite weg von ihm",
+"Stun Web=Schild nicht unnötig zeigen, sofort Wasser bereit",
+"Lava=Raus aus der Lava, erst mit Abstand löschen",
+"Draining=Wasser auf sichere Seite und sofort zurücknehmen",
+"Head Web=Nicht an der Wand kämpfen",
+"Er isst Golden Apple=Crossbow oder Bow, dann Druck",
+"Er baut Blöcke=Über oder um die Deckung schießen, Pickaxe",
+"Bow Spam=Schild hoch oder Blockwand",
+"Axe auf mein Schild=Schild später heben oder senken",
+"Aggressives Anrennen=Lava oder Netz vor seine Füße",
+"Er ist im Wasser=Block übers Wasser und von oben critten"
 ]
 },
 "pages": {
@@ -1294,6 +1329,18 @@
 "Charge Attack – Rechtsklick halten und anrennen.",
 "Lunge Jump – Jab nach vorn, dann Charge.",
 "Spear Mace – Lunge, Wechsel, fallend zuschlagen."
+],
+"Pot": [
+"20 Tränke nach unten werfen – Abstand halten.",
+"Gap ohne Schaden – Erst Abstand, dann essen.",
+"Refill in unter 10 Sekunden – Shift und Klick.",
+"Mirror Gapping und Mending – Beobachte seine Aktionen."
+],
+"DSMP": [
+"Cooldown Trick 10 mal – Wechseln und gleichzeitig klicken.",
+"Sicher mit Pearl entkommen – Wegschauen, werfen, essen.",
+"First Mend – Flaschen nach unten, alle Teile auf 400.",
+"Agro Mending – Pearl hin, wenn er die Rüstung auszieht."
 ]
 }
 }

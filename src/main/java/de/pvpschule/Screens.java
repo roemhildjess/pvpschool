@@ -545,7 +545,8 @@ public final class Screens {
         }
 
         @Override int content(GuiGraphicsExtractor g, int y) {
-            List<String> modes = Store.data.tech.stream().map(t -> t.mode).distinct().toList();
+            List<String> modes = new ArrayList<>(List.of(Stats.MODES));
+            modes.add("Basics");
             button(g, left, y, width0, "Modus: " + mode + "  (klicken zum Wechseln)", PANEL, () -> {
                 mode = modes.get((modes.indexOf(mode) + 1) % modes.size());
                 query = "";
@@ -554,10 +555,22 @@ public final class Screens {
             });
             y += 24;
             String q = query.toLowerCase(Locale.ROOT);
-            for (Store.Tech t : Store.data.tech) {
-                if (q.isEmpty() ? !t.mode.equals(mode) : !(t.name + " " + t.text).toLowerCase(Locale.ROOT).contains(q)) continue;
+            // Zuerst die eigenen Techniken des Modus, danach die geteilten. Jeder Name nur einmal.
+            Map<String, Store.Tech> shown = new LinkedHashMap<>();
+            for (boolean own : new boolean[]{true, false}) {
+                for (Store.Tech t : Store.data.tech) {
+                    boolean isOwn = t.mode.equals(mode) || mode.equals("Sword") && t.mode.equals("Sword Sweeps");
+                    boolean fits = !q.isEmpty() ? (t.name + " " + t.text).toLowerCase(Locale.ROOT).contains(q)
+                            : mode.equals("Basics") ? t.mode.equals("Basics") : Recommend.allowed(t.name, mode) && !t.mode.equals("Basics");
+                    if (fits && isOwn == own) shown.putIfAbsent(t.name, t);
+                }
+            }
+            y = text(g, shown.size() + " Techniken", y, GREY) + 2;
+            for (Store.Tech t : shown.values()) {
                 boolean known = Store.cfg.known.contains(t.name);
-                card(g, left, y, width0, (known ? "✔ " : "") + t.name + (Videos.of(t.name).isEmpty() ? "" : "  ▶ Video"), (Drills.hasRule(t.name) ? "Automatisch: " : "Selbst zählen: ") + t.text,
+                String from = q.isEmpty() && !t.mode.equals(mode) && !mode.equals("Basics") ? "  (aus " + t.mode + ")" : "";
+                card(g, left, y, width0, (known ? "✔ " : "") + t.name + (Videos.of(t.name).isEmpty() ? "" : "  ▶ Video") + from,
+                        (Drills.hasRule(t.name) ? "Automatisch: " : "Selbst zählen: ") + t.text,
                         known ? GREEN : Drills.hasRule(t.name) ? ACCENT : GREY, () -> open(detail(this, t)));
                 y += 36;
             }
@@ -577,6 +590,8 @@ public final class Screens {
                 });
                 y += 20;
                 for (Videos.Clip clip : Videos.of(tech.name)) {
+                    // Wind Charge Potting gehört zur Mace, nicht zum gleichnamigen Neth-Pot-Eintrag.
+                    if (clip.file().equals("wind_potting") && !tech.mode.equals("Mace")) continue;
                     button(g, left, y, width0, "▶ Video ansehen: " + clip.title(), 0xFF3A3215, () -> open(new Videos.Player(this, clip)));
                     y += 21;
                 }
