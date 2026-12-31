@@ -39,6 +39,7 @@ public final class Stats {
                 }
             } catch (Exception e) {
                 System.err.println("[PvP-Schule] Statistik nicht lesbar: " + e);
+                Store.backup("stats.json");
             }
         }
         return data.fights;
@@ -158,6 +159,7 @@ public final class Stats {
             if (list.get(f).todo == null) continue;
             for (String entry : list.get(f).todo) {
                 String[] part = entry.split("\\|", 2);
+                if (part.length < 2 || part[0].isEmpty()) continue;
                 if (!(noHealing(mode) && (part[0].equals("Gapping") || part[0].equals("Eating")))) if (Recommend.allowed(part[0], mode)) put(out, part[0], "Schwäche: " + part[1]);
             }
         }

@@ -48,7 +48,7 @@ public final class Analyzer {
     private static final List<String> timeline = new ArrayList<>();
     /** Alle weiteren Zähler, Schlüssel frei. */
     private static final Map<String, Integer> n = new HashMap<>();
-    private static long myHitAt, hurtAt, boomAt, breakAt, placedObsAt, popAt, spearAt;
+    private static long myHitAt, hurtAt, boomAt, breakAt, placedObsAt, popAt, spearAt, jumpAt;
     private static float myHealth, oppHealth;
     private static int myTotems;
     private static boolean oppHadTotem;
@@ -74,7 +74,7 @@ public final class Analyzer {
         seen.clear();
         timeline.clear();
         n.clear();
-        myHitAt = hurtAt = boomAt = breakAt = placedObsAt = popAt = spearAt = -999;
+        myHitAt = hurtAt = boomAt = breakAt = placedObsAt = popAt = spearAt = jumpAt = -999;
         myHealth = oppHealth = -1;
         myTotems = -1;
         oppHadTotem = false;
@@ -100,6 +100,10 @@ public final class Analyzer {
     }
 
     public static void on(Ev e) {
+        // 1v1: Mobs, Fallschaden neben Mobs und Ähnliches gehören nicht in die Auswertung.
+        if ((e.hit() || e.is(Ev.T.HURT)) && !e.player) return;
+        if (running && target != null && (e.hit() || e.is(Ev.T.HURT))
+                && !(Tracker.opponent() instanceof Player other && other.getUUID().equals(target))) return;
         if (!running) {
             if (Store.cfg.autoAnalyze && e.player && (e.hit() || e.is(Ev.T.HURT))) start(false);
             else return;
@@ -187,11 +191,27 @@ public final class Analyzer {
         }
     }
 
+    /** Ergänzt den allgemeinen Tipp um das, was in diesem Kampf gemessen wurde. */
+    private static String cause(String title) {
+        return switch (title) {
+            case "Kaum Jump Resets" -> " Gemessen: " + c("jumpEarly") + "x zu früh gesprungen, " + c("jumpLate") + "x zu spät"
+                    + (c("jumpEarly") > c("jumpLate") ? " - warte länger." : c("jumpLate") > c("jumpEarly") ? " - reagiere früher." : " - meist gar nicht gesprungen.");
+            case "Zu früh geklickt" -> c("missFar") == 0 ? "" : String.format(" Gemessen: deine Fehlklicks kamen im Schnitt bei %.1f Blöcken.", c("farDist") / 10.0 / c("missFar"));
+            case "Schwache Treffer" -> c("weakHits") == 0 ? "" : " Gemessen: schwache Treffer im Schnitt bei " + c("weakCharge") / c("weakHits") + " % Balken.";
+            case "Später Konter" -> " Gemessen: " + c("counters") + " Konter gezählt.";
+            default -> "";
+        };
+    }
+
     /** Zusätzliche Messungen für die Modus-Auswertung. */
     private static void observe(Ev e) {
         long t = e.tick;
         switch (e.type) {
             case HIT -> {
+                if (e.charge < 0.85f && !e.item.equals("mace")) {
+                    inc("weakHits");
+                    sum("weakCharge", Math.round(e.charge * 100));
+                }
                 if (t - hurtAt <= 30) {
                     inc("counters");
                     sum("reaction", (int) (t - hurtAt) * 50);
@@ -210,7 +230,10 @@ public final class Analyzer {
                 }
             }
             case MISS -> {
-                if (e.info.contains("Reichweite")) inc("missFar");
+                if (e.info.contains("Reichweite")) {
+                    inc("missFar");
+                    sum("farDist", (int) Math.round(e.dist * 10));
+                }
                 else if (e.info.contains("Grad")) {
                     inc("missAim");
                     if (!e.aimType.isEmpty()) inc("aim:" + e.aimType);
@@ -218,9 +241,14 @@ public final class Analyzer {
                 if (e.item.endsWith("_spear")) inc("jabMiss");
             }
             case HURT -> {
+                if (t - jumpAt > 3 && t - jumpAt <= 10) inc("jumpEarly");
                 hurtAt = t;
                 if (e.oppDist > 6) inc("farHits");
                 if (e.behind) inc("backHits");
+            }
+            case JUMP -> {
+                jumpAt = t;
+                if (t - hurtAt > 4 && t - hurtAt <= 12) inc("jumpLate");
             }
             case W_UP, S_DOWN -> {
                 if (t - myHitAt <= 10) {
@@ -294,7 +322,7 @@ public final class Analyzer {
         if (!mc.player.isAlive()) finish(mc, "Niederlage");
         else if (target != null && (opp != null ? !opp.isAlive() || opp.getHealth() <= 0 : targetHealth <= 6 && Tracker.now() - lastHit < 30))
             finish(mc, "Sieg");
-        else if (!manual && Tracker.now() - lastAction > 200) finish(mc, "Kampf beendet");
+        else if (!manual && Tracker.now() - lastAction > 400) finish(mc, "Kampf beendet");
     }
 
     /** Schaden, Totems und Bewegung. */
@@ -419,7 +447,7 @@ public final class Analyzer {
         if (!running) return;
         running = false;
         if (hits + oppHits < 3) {
-            Extra.say("Kampf zu kurz für eine Auswertung (unter 3 Treffer).");
+            if (manual) Extra.say("Kampf zu kurz für eine Auswertung (unter 3 Treffer).");
             return;
         }
         mode = forcedMode != null ? forcedMode : detect();
@@ -589,6 +617,10 @@ public final class Analyzer {
         if ((mode.equals("Crystal") || mode.equals("SMP") || mode.equals("DSMP") || mode.equals("Neth Pot")) && noTotemTicks > 60)
             p.add(prob("Ohne Totem", noTotemTicks / 20 + " s ohne Totem in der Zweithand.", "Nach dem Platzen sofort nachlegen, Totem auf der Tausch-Taste bereithalten.", 3, Recommend.pick(mode, 4, "totem")));
 
+        for (int i = 0; i < p.size(); i++) {
+            Problem x = p.get(i);
+            p.set(i, new Problem(x.title(), x.text() + cause(x.title()), x.fix(), Guides.drills(x.title(), mode, x.techniques()), x.severity()));
+        }
         p.sort(Comparator.comparingInt((Problem x) -> x.severity()).reversed());
 
         if (swings >= 5 && acc >= 70) good.add("Gutes Aim: " + acc + " % Trefferquote");
@@ -618,7 +650,10 @@ public final class Analyzer {
         f.date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM. HH:mm"));
         f.scores = r.scores;
         f.aim = aim;
-        for (Problem x : p) for (String name : x.techniques()) f.todo.add(name + "|" + x.title());
+        for (Problem x : p) {
+            if (x.techniques().isEmpty()) f.todo.add("|" + x.title());
+            for (String name : x.techniques()) f.todo.add(name + "|" + x.title());
+        }
         Stats.add(f);
 
         mc.player.sendSystemMessage(Component.literal("§6[PvP-Schule] " + end + ": " + p.size() + " Punkte zum Üben. §eMenü (O) > Letzte Auswertung"));

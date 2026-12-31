@@ -89,10 +89,15 @@ public final class Recommend {
     }
 
     /** Alle Techniken, die in diesem Modus drankommen können. */
+    private static final Map<String, List<String>> CACHE = new HashMap<>();
+
     public static List<String> all(String mode) {
+        List<String> cached = CACHE.get(mode);
+        if (cached != null) return cached;
         List<String> out = new ArrayList<>();
         for (Store.Tech t : Store.data.tech) if (allowed(t.name, mode) && !out.contains(t.name)) out.add(t.name);
-        return out;
+        CACHE.put(mode, List.copyOf(out));
+        return CACHE.get(mode);
     }
 
     /**

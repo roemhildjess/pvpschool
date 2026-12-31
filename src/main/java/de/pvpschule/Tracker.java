@@ -101,6 +101,16 @@ public final class Tracker {
 
     public static void poll(Minecraft mc) {
         LocalPlayer p = mc.player;
+        if (p == null || mc.level == null) {
+            // Welt verlassen: nichts in die nächste Welt mitnehmen.
+            opponent = null;
+            pending = null;
+            eating = false;
+            slot = -1;
+            hurtTime = 0;
+            samples.clear();
+            log.clear();
+        }
         if (p == null || mc.level == null || mc.gui.screen() != null) {
             resync = true;
             return;
@@ -172,7 +182,8 @@ public final class Tracker {
         if (down) {
             Ev press = base(mc, Ev.T.PRESS);
             press.key = key.getDisplayName().getString();
-            press.action = actions.isEmpty() ? "" : actions.get(0);
+            // Tasten sind oft doppelt belegt (F3-Kombinationen): die Spielaktion zählt.
+            press.action = actions.stream().filter(a -> !a.startsWith("key.debug")).findFirst().orElse("");
             log.addLast(new Input(System.currentTimeMillis(), press));
             while (log.size() > 40) log.removeFirst();
             emit(press);
@@ -206,6 +217,8 @@ public final class Tracker {
 
     /** Selbst gemessen: Die Boden-Meldung anderer Wesen kommt auf dem Client ungenau an. */
     static double height(Minecraft mc, LivingEntity t) {
+        // Im Wasser oder an der Leiter ist er nicht "in der Luft".
+        if (t.isInWater() || t.onClimbable()) return 0;
         double h = 0;
         while (h < 4 && mc.level.noCollision(t, t.getBoundingBox().move(0, -(h + 0.1), 0))) h += 0.1;
         return h;
@@ -299,7 +312,7 @@ public final class Tracker {
             }
         }
         // Während eines Versuchs beim selben Gegner bleiben.
-        if (Drills.running() && opponent != null && opponent.isAlive() && mc.player.distanceTo(opponent) < 12) best = opponent;
+        if (Drills.running() && opponent != null && opponent.isAlive() && !opponent.isRemoved() && mc.player.distanceTo(opponent) < 12) best = opponent;
         if (best != opponent) {
             opponentSwinging = false;
             opponentHurt = best == null ? 0 : best.hurtTime;

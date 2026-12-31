@@ -40,6 +40,7 @@ public final class Extra {
                 }
             } catch (Exception e) {
                 System.err.println("[PvP-Schule] extra.json nicht lesbar: " + e);
+                Store.backup("extra.json");
             }
         }
         return data;

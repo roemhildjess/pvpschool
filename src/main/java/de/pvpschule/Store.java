@@ -35,6 +35,15 @@ public final class Store {
 
     public static Path dir() { return FabricLoader.getInstance().getConfigDir().resolve("pvpschule"); }
 
+    /** Eine unlesbare Datei sichern, bevor das nächste Speichern sie ersetzt. */
+    static void backup(String name) {
+        try {
+            Files.copy(dir().resolve(name), dir().resolve(name + ".defekt-" + System.currentTimeMillis()));
+        } catch (Exception e) {
+            System.err.println("[PvP-Schule] Sicherung von " + name + " fehlgeschlagen: " + e);
+        }
+    }
+
     public static void load() {
         try (InputStream in = Store.class.getResourceAsStream("/assets/pvpschule/data.json");
              Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
@@ -47,9 +56,13 @@ public final class Store {
             if (Files.exists(file)) {
                 Config c = GSON.fromJson(Files.readString(file), Config.class);
                 if (c != null) cfg = c;
+                // Von Hand verstellte Werte abfangen.
+                cfg.goal = Math.max(1, Math.min(100, cfg.goal));
+                cfg.scale = Math.max(50, Math.min(200, cfg.scale));
             }
         } catch (Exception e) {
             System.err.println("[PvP-Schule] Config nicht lesbar: " + e);
+            backup("config.json");
         }
     }
 

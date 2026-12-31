@@ -31,7 +31,7 @@ public final class Hud {
         Font font = mc.font;
         List<Line> lines = new ArrayList<>();
         if (Drills.active != null) {
-            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v4.3.0]", 0xFFF0B92B);
+            add(lines, font, Drills.active.name + ": " + Drills.ok + "/" + Drills.tries + " richtig  [v4.6.0]", 0xFFF0B92B);
             add(lines, font, Drills.task(), 0xFFFFFFFF);
             Extra.Daily daily = Extra.daily();
             if (daily.tasks.contains(Drills.active.name))
@@ -60,8 +60,15 @@ public final class Hud {
         int width = 0;
         for (Line l : lines) width = Math.max(width, font.width(l.text));
         float scale = c.scale / 100f;
+        // Lange Erklärungen dürfen nicht über den Bildschirm hinauswachsen.
+        int fits = Math.max(3, (int) ((mc.getWindow().getGuiScaledHeight() - c.y - 6) / (11 * scale)));
+        if (lines.size() > fits) {
+            lines = new ArrayList<>(lines.subList(0, fits - 1));
+            lines.add(new Line("... mehr unter /pvp versuche", 0xFFAAAAAA));
+        }
         ctx.pose().pushMatrix();
-        ctx.pose().translate((float) c.x, (float) c.y);
+        ctx.pose().translate((float) Math.min(c.x, Math.max(0, mc.getWindow().getGuiScaledWidth() - 60)),
+                (float) Math.min(c.y, Math.max(0, mc.getWindow().getGuiScaledHeight() - 30)));
         ctx.pose().scale(scale, scale);
         if (c.background) ctx.fill(0, 0, width + 8, lines.size() * 11 + 6, 0x90000000);
         int y = 4;

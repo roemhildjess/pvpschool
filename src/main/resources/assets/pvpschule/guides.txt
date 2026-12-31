@@ -1,0 +1,322 @@
+# Zu früh geklickt
+why: Außerhalb von 3 Blöcken trifft nichts, und jeder Fehlklick leert deinen Waffenbalken.
+step: Lauf auf ihn zu und klick erst, wenn er deutlich näher als deine letzte Fehldistanz ist.
+step: Bleib mit kurzem S-Tippen bei etwa 3 Blöcken, statt durch ihn durchzulaufen.
+step: Zieh er sich zurück, erst wieder Abstand verkürzen, dann klicken.
+ex: Mit einem Freund 3 Minuten: nur klicken, wenn du sicher triffst. Jeder Fehlklick beginnt die Zählung neu, Ziel 10 Treffer in Folge.
+drills: Repositioning;Spacing and Running
+# Am Ziel vorbei
+why: Du warst nah genug, aber das Fadenkreuz lag nicht auf ihm.
+step: Fadenkreuz auf Brusthöhe halten, nicht erst beim Klicken hinführen.
+step: Seiner Bewegung gleichmäßig folgen und erst klicken, wenn es auf ihm liegt.
+step: Strafe in seine Richtung, dann musst du die Maus weniger bewegen.
+ex: Zwei Runden im passenden Aim Trainer mit deiner Minecraft-Sensitivity, danach ein Kampf.
+drills:
+# Schwache Treffer
+why: Ohne vollen Balken machst du weniger Schaden und gibst kaum Rückstoß.
+step: Schau auf den Balken unter dem Fadenkreuz, nicht auf seine Herzen.
+step: Zähl beim Schwert kurz mit: Klick, warten, Klick. Nie zweimal schnell hintereinander.
+step: Verpasst du das Timing, warte auf den nächsten vollen Balken statt zu spammen.
+ex: 20 Treffer nacheinander nur mit vollem Balken. Ein schwacher Treffer setzt auf 0.
+drills: W-Tap;Standard-Crit
+# Kaum Sprint-Treffer und Crits
+why: Deine Treffer haben weder Rückstoß noch Extraschaden, deshalb bleibt er an dir dran.
+step: Erster Treffer immer aus dem Sprint.
+step: Direkt danach W kurz lösen und neu drücken, dann ist der nächste wieder ein Sprint-Treffer.
+step: Ist er zu nah für Rückstoß: springen, W loslassen, fallend schlagen.
+ex: Abwechselnd ein Sprint-Treffer und ein Crit, 10 Paare ohne normalen Treffer dazwischen.
+drills: W-Tap;Standard-Crit
+# Sprint nicht zurückgesetzt
+why: Nach einem Sprint-Treffer ist dein Sprint weg, bis du ihn erneuerst.
+step: W im Moment des Treffers loslassen, nicht vorher.
+step: Sofort wieder drücken, bevor er außer Reichweite ist.
+step: Ist er sehr nah, statt W-Tap kurz S tippen.
+ex: An einem Freund 10 Sprint-Treffer in Folge, jeweils mit hörbarem Rückstoß. Erst langsam, dann im Balken-Takt.
+drills: W-Tap;S-Tap;Pausing W-Tap
+# Kein einziger Crit
+why: Crits machen die Hälfte mehr Schaden und du hattest keinen.
+step: Springen, während er noch außer Reichweite ist oder dich gerade getroffen hat.
+step: W loslassen oder den Sprint beenden.
+step: Erst klicken, wenn deine Sicht nach unten geht.
+ex: Ohne Gegner-Druck 10 Sprünge mit Treffer im Fallen, die Crit-Partikel müssen jedes Mal erscheinen.
+drills: Standard-Crit;Punish Crit
+# Kaum Jump Resets
+why: Ohne Sprung im Trefferaugenblick fliegst du weiter und er kombiniert dich.
+step: Leertaste nicht gedrückt halten.
+step: Fadenkreuz auf ihm lassen und auf seine Schlagbewegung achten.
+step: Genau beim roten Aufleuchten einmal springen.
+ex: Freund schlägt dich 20 mal mit Pausen. Ziel: 12 Sprünge im richtigen Moment.
+drills: Jump Reset
+# In Combos gefangen
+why: Er traf mehrfach, ohne dass du geantwortet hast.
+step: Beim zweiten Treffer Jump Reset, damit du näher bleibst und zurückschlagen kannst.
+step: Kommst du nicht in Reichweite: nicht weiter vorwärts, sondern S halten oder ganz abdrehen.
+step: Erst wieder angreifen, wenn dein Balken voll ist und er erneut ausholt.
+ex: Freund startet eine Combo, du darfst nur entkommen. Ziel: nie mehr als 2 Treffer in Folge, 5 Mal.
+drills: Jump Reset;Escaping Combos;Crouch Dodge
+# Keine Combo aufgebaut
+why: Nach deinem Treffer kam kein zweiter, weil Rückstoß oder Abstand fehlten.
+step: Mit Sprint-Treffer eröffnen.
+step: W-Tap, dann mit ihm mitlaufen und bei etwa 3 Blöcken bleiben.
+step: Zweiten Klick erst bei vollem Balken, er darf dabei noch in der Luft sein.
+ex: Ziel 3 Treffer in Folge, 5 Mal. Danach Ziel 4.
+drills: W-Tap;S-Tap;Pick Hit
+# Combos ausbauen
+why: Deine Combos enden früh.
+step: Ab dem dritten Treffer seitlich versetzen, damit sein Konter ins Leere geht.
+step: Kommt er zu nah: Sweep mit Strafe oder kurz S.
+step: Läuft die Combo aus, mit Sprungangriff wieder einsteigen.
+ex: Ziel 5 Treffer in Folge. Merke dir, woran die Combo endete: Abstand, Timing oder Aim.
+drills: Pausing W-Tap;Sweep Combo;Followup Sweep;Uppercut
+# Später Konter
+why: Zwischen seinem Treffer und deiner Antwort verging zu viel Zeit.
+step: Beim Getroffenwerden das Fadenkreuz nicht wegziehen.
+step: Finger schon auf der Maustaste, beim Aufleuchten klicken.
+step: Dabei nicht vor ihm schlagen, sonst ist dein Balken leer.
+ex: Freund schlägt an, du antwortest sofort. 10 Versuche, Ziel unter 400 ms.
+drills: Hit Select
+# Ersten Treffer verloren
+why: Wer zuerst trifft, bestimmt den Rückstoß.
+step: Nicht geradeaus in seinen Schlag laufen, leicht seitlich anlaufen.
+step: Kurz vor Reichweite stoppen oder zurücktippen, bis er ins Leere schlägt.
+step: Dann mit Sprint oder Sprung nach vorn treffen.
+ex: 10 Anläufe: Ziel ist nur, den ersten Treffer zu bekommen, danach abbrechen.
+drills: Hit Dodging;Baits;Uppercut
+# Kaum gestraft
+why: Geradlinige Bewegung ist leicht zu treffen.
+step: Nach jedem eigenen Treffer A oder D dazunehmen.
+step: Richtung nach ein bis zwei Treffern wechseln.
+step: Das Fadenkreuz dabei auf seiner Brust halten.
+ex: Einen Kampf lang darf immer A oder D gedrückt sein.
+drills: Strafing and Movement
+# Stehen geblieben
+why: Im Stand kann er jeden Schlag in Ruhe setzen.
+step: Immer mindestens eine Bewegungstaste halten.
+step: Auch beim Warten auf den Balken kleine Schritte oder Kreise laufen.
+step: Beim Ausrichten nicht anhalten, sondern mitlaufen.
+ex: Freund kreist um dich, du folgst 2 Minuten ohne eine Sekunde Stillstand.
+drills: Strafing and Movement;Repositioning
+# Sein Essen nicht bestraft
+why: Beim Essen ist er langsam und kann nicht zurückschlagen.
+step: Sobald er isst, hinsprinten statt selbst abzuwarten.
+step: Mit Sprint-Treffer unterbrechen, danach dranbleiben.
+step: Kommst du nicht hin: schießen oder Perle.
+ex: Freund isst zufällig. 10 Versuche, ihn vor dem Aufessen zu treffen.
+drills: Healing and Game Sense;Bow and Crossbow
+# Beim Essen getroffen
+why: Ein unterbrochener oder getroffener Apfel kostet Zeit und Leben.
+step: Erst wegstoßen: Sprint-Treffer, Netz oder Perle.
+step: Umdrehen, loslaufen, dann essen.
+step: Kommt er nah, abbrechen, schlagen und neu ansetzen.
+ex: 5 Mal unter Druck: Abstand schaffen und erst bei 6 Blöcken essen.
+drills: Eating;Gapping
+# Nicht geheilt
+why: Du hattest lange wenig Leben und hast nichts benutzt.
+step: Ab 5 Herzen ist Heilen wichtiger als der nächste Treffer.
+step: Heil-Item auf eine feste, bequeme Taste.
+step: Erst lösen, dann heilen.
+ex: Kampf mit der Regel: bei 5 Herzen sofort lösen und heilen, egal wie gut es gerade läuft.
+drills: Healing and Game Sense;Gapping;Healing Potion
+# Ins Schild geschlagen
+why: Schläge ins Schild machen keinen Schaden.
+step: Vor jedem Klick auf seinen Arm schauen: Schild oben?
+step: Schild oben: zur Axt, sonst Schwert.
+step: Axt-Taste so legen, dass du sie ohne Nachdenken erreichst.
+ex: Freund hebt zufällig das Schild. 20 Schläge, keiner mit der falschen Waffe.
+drills: Stun;Cooldown Trick
+# Schildbruch nicht genutzt
+why: Nach dem Bruch kann er kurz nicht blocken, das ist dein Fenster.
+step: Zwei schnelle Klicks: Bruch, dann Treffer.
+step: Danach Schwert oder Netz bereit haben.
+step: Fadenkreuz beim Bruch auf ihm lassen.
+ex: Freund blockt, du brichst und triffst. 10 Mal in Folge.
+drills: Stun;Stun-Web
+# Schild nie benutzt
+why: Du hast jeden seiner Schläge voll genommen.
+step: Nach deinem Treffer Schild kurz hoch.
+step: Vor seiner Axt wieder runter.
+step: Denk an die kurze Verzögerung, also früh genug heben.
+ex: 10 Schlagwechsel: Treffer, Schild, Treffer.
+drills: Instant Shield;Shield Use
+# Kein Netz benutzt
+why: Netze halten ihn fest und machen Crits leicht.
+step: Netz neben die Axt auf die Hotbar.
+step: Nach dem Schildbruch unter seine Füße setzen.
+step: Danach sofort critten.
+ex: 10 Mal: Schildbruch, Netz, Crit ohne Pause.
+drills: Stun-Web;Predict-Web
+# Netze daneben
+why: Ein Netz neben ihm hält nicht.
+step: Auf den Block zielen, auf dem er steht.
+step: Läuft er, einen Block in Laufrichtung.
+step: Näher herangehen, bevor du setzt.
+ex: Freund läuft Kreise, du setzt 10 Netze. Ziel 6 unter seine Füße.
+drills: Predict-Web;Stun-Web
+# Keine Lava
+why: Lava zwingt ihn zu Wasser und bricht seine Heilung ab.
+step: Lava-Eimer auf eine schnelle Taste.
+step: Setzen, wenn er im Netz steht oder isst.
+step: Sofort wieder aufnehmen.
+ex: 10 Mal Lava setzen und innerhalb von 2 Sekunden zurückholen.
+drills: Lava
+# Kein Wasser
+why: Wasser löscht Lava und Feuer und befreit dich aus Netzen.
+step: Wasser-Eimer neben die Netz-Taste.
+step: Auf der von ihm abgewandten Seite setzen.
+step: Danach wieder aufnehmen.
+ex: Freund setzt Netze und Lava, du befreist dich jedes Mal unter 2 Sekunden.
+drills: Water;Draining
+# Zu nah repariert
+why: Beim Werfen von XP kannst du nicht kämpfen.
+step: Zuerst Abstand mit Perle, Treffer oder Netz.
+step: Senkrecht nach unten werfen.
+step: Ihn dabei im Blick behalten und abbrechen, wenn er kommt.
+ex: 5 Mal: Abstand schaffen, erst ab 6 Blöcken reparieren.
+drills: Mending;First and Second Mend
+# Perle nicht zur Flucht genutzt
+why: Mit wenig Leben bist du ohne Perle nicht weggekommen.
+step: Perle auf eine feste Taste.
+step: Bei 5 Herzen: umdrehen, weit und flach werfen.
+step: Nach der Landung sofort essen.
+ex: 10 Mal: werfen und innerhalb einer Sekunde anfangen zu essen.
+drills: Pearl Escape and Disengaging
+# Zu spät gepottet
+why: Unter 4 Herzen reicht ein Fehler zum Sterben.
+step: Schon bei 5 bis 6 Herzen werfen.
+step: Nach deinem Treffer werfen, während er zurückfliegt.
+step: Zwei Tränke hintereinander vorbereiten.
+ex: Kampf mit fester Regel: bei 6 Herzen wird geworfen.
+drills: Potting;Healing Potion
+# Keine Tränke geworfen
+why: Du hattest Heilung dabei und hast sie nicht benutzt.
+step: Tränke fest auf zwei Hotbar-Tasten.
+step: Steil nach unten werfen.
+step: Danach Slots nachfüllen, wenn er weg ist.
+ex: 10 Würfe im Laufen, alle müssen dich treffen.
+drills: Healing Potion;Fast Refill
+# Mehr Slams daneben als getroffen
+why: Ein verfehlter Slam kostet dich Fallschaden und die Chance.
+step: Beim Fallen früh auf seinen Kopf schauen.
+step: Mit A und D in der Luft nachsteuern.
+step: Erst klicken, wenn er in Reichweite ist.
+ex: 20 Slams auf einen stehenden Freund, dann auf einen laufenden.
+drills: Backslam and Jump Boost;Density Swap and Double Mace
+# Schild nicht vor dem Slam gebrochen
+why: Der Slam ging an seinem Schild verloren oder du hast gar nicht versucht, es zu brechen.
+step: Im Fall zuerst die Axt.
+step: Direkt danach auf die Mace wechseln und klicken.
+step: Die beiden Tasten nebeneinander legen.
+ex: Freund blockt stehend, 10 Stun Slams in Folge.
+drills: Stun Slam
+# Keine Windladung
+why: Ohne Windladung kommst du nicht in die Höhe.
+step: Senkrecht vor die Füße werfen.
+step: Im selben Moment springen.
+step: Oben auf die Mace wechseln.
+ex: 20 Sprünge, jedes Mal höher als 5 Blöcke.
+drills: Backslam and Jump Boost;Pearl Catch
+# Gezündet, als er am Boden war
+why: Am Boden nimmt er weniger Schaden und kann sofort reagieren.
+step: Erst schlagen, damit er abhebt.
+step: Obsidian sofort unter seine Flugbahn.
+step: Kristall und Zünden ohne Pause, bevor er landet.
+ex: 10 Mal Schlag, Obsidian, Kristall, Zünden. Jeder Kristall muss in der Luft zünden.
+drills: Hit Crystal
+# Kristalle nicht gezündet
+why: Ein stehender Kristall kann von ihm gegen dich gezündet werden.
+step: Nach dem Setzen die Maus nicht bewegen.
+step: Sofort Linksklick.
+step: Verfehlt, gleich nochmal klicken.
+ex: 20 Mal setzen und zünden, ohne einen stehen zu lassen.
+drills: Hit Crystal;Chaining
+# Treffer nicht in Hit Crystal verwandelt
+why: Jeder Treffer, der ihn hebt, ist eine Explosion wert.
+step: Obsidian und Kristall auf Tasten direkt neben der Waffe.
+step: Nach dem Schlag ohne Nachdenken Obsidian wählen.
+step: Zuerst langsam, dann schneller.
+ex: Freund steht still: 10 komplette Abläufe, dann mit Laufen.
+drills: Hit Crystal
+# Viel Selbstschaden
+why: Du standest ungeschützt in deinen eigenen Explosionen.
+step: Block zwischen dich und die Explosion.
+step: Tiefer stehen als der Kristall.
+step: Schild hoch, wenn möglich.
+ex: 10 Anker mit Deckung davor, ohne ein Herz zu verlieren.
+drills: Safe Anchor
+# Keine Anker
+why: Anker treffen auch dort, wo Kristalle nicht gehen.
+step: Anker, Glowstone und Totem auf der Hotbar ordnen.
+step: Setzen, laden, Deckung, zünden.
+step: Einsetzen, wenn er im Loch oder über dir ist.
+ex: 10 Safe Anchors in Folge, erst dann im Kampf.
+drills: Safe Anchor
+# Schiene ohne Lore
+why: Die Schiene allein macht keinen Schaden.
+step: Schiene und Lore nebeneinander legen.
+step: Erst setzen, wenn beide bereit sind.
+step: Auf dieselbe Stelle zielen.
+ex: 20 Mal Schiene und Lore in unter einer Sekunde.
+drills: Flame Cart;Instant Cart
+# Lore nicht gezündet
+why: Ohne Pfeil bleibt die Lore stehen.
+step: Flammenbogen vorher spannbereit.
+step: Nach der Lore sofort schießen.
+step: Kurze Distanz, kurzer Zug.
+ex: 15 Mal der ganze Ablauf, jede Lore muss hochgehen.
+drills: Flame Cart;Instant Cart
+# Stiche daneben
+why: Der Speer braucht den richtigen Abstand.
+step: Nicht in ihn hineinlaufen.
+step: Stich erst bei vollem Balken.
+step: Fadenkreuz ruhig auf die Mitte.
+ex: 20 Stiche auf einen laufenden Freund, Ziel 14 Treffer.
+drills: Jab
+# Kein Treffer mit Anlauf
+why: Der Sturmangriff braucht Tempo und gerade Linie.
+step: Früh anlegen.
+step: Geradeaus sprinten, nicht zickzack.
+step: Kurz vor ihm nachzielen.
+ex: 10 Anläufe aus 15 Blöcken, Ziel 6 Treffer.
+drills: Charge Attack;Lunge Jump
+# Ohne Totem
+why: Ohne Totem ist die nächste Explosion oder der nächste Schlag das Ende.
+step: Nach jedem Platzen sofort nachlegen, vor allem anderen.
+step: Totem auf eine Hotbar-Taste mit Tausch in die Zweithand.
+step: Im Inventar die Maus schon üben.
+ex: 30 Mal: Totem aus der Zweithand legen und so schnell wie möglich nachlegen.
+drills: Totem Use;Essential Tips
+# Seine Crits kassiert
+why: Seine Crits machen die Hälfte mehr Schaden.
+step: Wenn er springt, früh zurückschlagen, damit er aus der Bahn fliegt.
+step: Oder einen Schritt zurück, bis er gelandet ist.
+step: Nach seinem Crit sofort mit Sprint-Treffer antworten.
+ex: Freund springt an, du triffst ihn vor seinem Schlag. 10 Versuche.
+drills: Crit Deflection;S-Hold Deflection
+# Er kam hinter dich
+why: Treffer von hinten kannst du nicht blocken.
+step: Nach seinem Vorbeilaufen sofort mitdrehen.
+step: Schild in seine Richtung halten.
+step: Nicht geradeaus weiterlaufen.
+ex: Freund läuft durch dich durch, du drehst jedes Mal unter einer halben Sekunde.
+drills: Autohit;Shield Dancing
+# Von Weitem getroffen
+why: Auf freier Strecke bist du ein leichtes Ziel.
+step: Im Zickzack mit unregelmäßigem Wechsel laufen.
+step: Schild hoch, wenn er voll gespannt hat.
+step: Beim Nachladen nach vorn drücken.
+ex: Freund schießt 20 Pfeile, Ziel höchstens 5 Treffer.
+drills: Dodging Arrows
+# Bogen und Armbrust nicht genutzt
+why: Gratis-Schaden vor dem Nahkampf blieb liegen.
+step: Geladene Armbrust mitnehmen.
+step: Beim Reinlaufen oder wenn er isst schießen.
+step: Danach sofort zurück zur Nahkampfwaffe.
+ex: Jede Runde mit einem Schuss eröffnen.
+drills: Bow and Crossbow;Offhand Crossbow
+# Niederlage nacharbeiten
+why: Aus einer Niederlage lernst du am meisten.
+step: Im Tab Verlauf die letzten 10 Sekunden ansehen.
+step: Im Tab Konter die Aktion suchen, die am meisten gekostet hat.
+step: Genau diese eine Sache im nächsten Kampf anders machen.
+ex: Schreib dir vor dem Rückkampf einen Satz auf, was du änderst.
+drills:

@@ -21,6 +21,7 @@ public class AimTrainer extends Screens.Base {
     private long last;
     private final double[] rawX = new double[1], rawY = new double[1];
     private double lastRawX, lastRawY;
+    private boolean firstMove;
 
     public AimTrainer(Screen parent, String wanted) {
         super("Aim Trainer", parent);
@@ -89,6 +90,12 @@ public class AimTrainer extends Screens.Base {
         GLFW.glfwGetCursorPos(minecraft.getWindow().handle(), rawX, rawY);
         double f = sensitivity() / 200.0 * 0.6 + 0.2;
         double k = f * f * f * 1.2 * width / 90.0;
+        if (firstMove) {
+            firstMove = rawX[0] == lastRawX && rawY[0] == lastRawY;
+            lastRawX = rawX[0];
+            lastRawY = rawY[0];
+            return;
+        }
         mx = Math.max(0, Math.min(width, mx + (rawX[0] - lastRawX) * k));
         my = Math.max(0, Math.min(height, my + (rawY[0] - lastRawY) * k));
         lastRawX = rawX[0];
@@ -114,6 +121,7 @@ public class AimTrainer extends Screens.Base {
 
     private void begin() {
         grab(true);
+        firstMove = true;
         mx = width / 2.0;
         my = height / 2.0;
         running = true;

@@ -24,11 +24,12 @@ public final class Moves {
     private static int streak, blockTicks, runTicks;
     private static String last = "";
     private static long lastAt = -999;
-    private static boolean has;
+    private static boolean has, critOpen;
 
     static void reset() {
         found.clear();
         has = false;
+        critOpen = false;
         myHit = hisHit = hisCrit = crystalNear = cartNear = shieldHit = myCrystal = myLava = fleeCheck = lastAt = -999;
         streak = blockTicks = runTicks = 0;
         last = "";
@@ -90,6 +91,8 @@ public final class Moves {
         else if (falling) {
             attack(t - hisCrit <= 25 ? "Double Crits" : "Standard Crits");
             hisCrit = t;
+            lastDist = e.oppDist;
+            critOpen = true;
         } else if (rising) attack("Uppercuts");
         else if (o.isSprinting() && t - myHit <= 10) attack("Hit Select");
         else if (streak >= 3) attack("Sprint Hit Combo");
@@ -104,8 +107,10 @@ public final class Moves {
             speed = Math.sqrt((nx - x) * (nx - x) + (nz - z) * (nz - z));
         }
         // Nach seinem Crit sofort auf Abstand gegangen: S-Crit.
-        if (t - hisCrit == 8 && d - lastDist > 0.6) state("S-Crits");
-        if (t - hisCrit <= 1) lastDist = d;
+        if (critOpen && t - hisCrit >= 8) {
+            critOpen = false;
+            if (d - lastDist > 0.6) state("S-Crits");
+        }
         x = nx;
         y = ny;
         z = nz;

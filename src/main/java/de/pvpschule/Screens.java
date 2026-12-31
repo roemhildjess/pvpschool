@@ -103,7 +103,7 @@ public final class Screens {
             boolean hover = action != null && over(x, y, w, 32);
             g.fill(x, y, x + w, y + 32, hover ? HOVER : PANEL);
             g.fill(x, y, x + 3, y + 32, stripe);
-            g.text(font, title, x + 9, y + 6, WHITE);
+            g.text(font, clip(title, w - 14), x + 9, y + 6, WHITE);
             g.text(font, clip(sub, w - 14), x + 9, y + 19, GREY);
             if (action != null && visible(y, 32)) area(x, y, w, 32, action);
         }
@@ -120,6 +120,31 @@ public final class Screens {
                 y += 11;
             }
             return y;
+        }
+
+        /** Lösung zu einem Fehler: Ursache, Schritte, Übung, dann die passenden Techniken. */
+        int solution(GuiGraphicsExtractor g, String title, String fix, String mode, List<String> stored, int y) {
+            Guides.Guide guide = Guides.get(title);
+            if (guide != null) y = text(g, "Warum: " + guide.why(), y + 1, GREY) + 2;
+            if (!fix.isEmpty()) y = text(g, "Besser: " + fix, y, GREEN) + 2;
+            if (guide != null) {
+                int i = 1;
+                for (String step : guide.steps()) y = text(g, i++ + ". " + step, y, WHITE) + 1;
+                y = text(g, "Übung: " + guide.exercise(), y + 2, ACCENT) + 2;
+            }
+            return drills(g, Guides.drills(title, mode, stored), y);
+        }
+
+        int drills(GuiGraphicsExtractor g, List<String> names, int y) {
+            int w = (width0 - 6) / 2;
+            for (int i = 0; i < names.size(); i++) {
+                String name = names.get(i);
+                int x = left + (i % 2) * (w + 6), row = y + (i / 2) * 21;
+                List<Videos.Clip> clips = Videos.of(name);
+                button(g, x, row, clips.isEmpty() ? w : w - 22, "Üben: " + name, PANEL, () -> practise(name));
+                if (!clips.isEmpty()) button(g, x + w - 20, row, 20, "▶", 0xFF3A3215, () -> open(new Videos.Player(this, clips.get(0))));
+            }
+            return y + (names.size() + 1) / 2 * 21;
         }
 
         int heading(GuiGraphicsExtractor g, String s, int y) {
@@ -411,8 +436,7 @@ public final class Screens {
                     String level = p.severity() == 3 ? " (wichtig)" : p.severity() == 2 ? " (mittel)" : " (klein)";
                     y = text(g, number++ + ". " + p.title() + level, y, p.severity() == 3 ? RED : ACCENT);
                     y = text(g, p.text(), y, WHITE);
-                    y = text(g, "Besser: " + p.fix(), y, GREEN) + 2;
-                    y = drills(g, p.techniques(), y) + 6;
+                    y = solution(g, p.title(), p.fix(), r.mode, p.techniques(), y) + 8;
                 }
                 if (!r.strengths.isEmpty()) {
                     y = heading(g, "Das war gut", y);
@@ -443,18 +467,6 @@ public final class Screens {
                 }
             }
             return y;
-        }
-
-        private int drills(GuiGraphicsExtractor g, List<String> names, int y) {
-            int w = (width0 - 6) / 2;
-            for (int i = 0; i < names.size(); i++) {
-                String name = names.get(i);
-                int x = left + (i % 2) * (w + 6), row = y + (i / 2) * 21;
-                List<Videos.Clip> clips = Videos.of(name);
-                button(g, x, row, clips.isEmpty() ? w : w - 22, "Üben: " + name, PANEL, () -> practise(name));
-                if (!clips.isEmpty()) button(g, x + w - 20, row, 20, "▶", 0xFF3A3215, () -> open(new Videos.Player(this, clips.get(0))));
-            }
-            return y + (names.size() + 1) / 2 * 21;
         }
 
         private int row(GuiGraphicsExtractor g, String a, String b, String c, int y, int color) {
@@ -504,6 +516,29 @@ public final class Screens {
             if (!list.isEmpty()) {
                 for (int i = 0; i < 6; i++) {
                     if (i != 4 || !Stats.noHealing(name)) y = bar(g, Stats.CATEGORIES[i], Stats.average(list, i), y);
+                }
+            }
+            // Jeder Fehler der letzten Kämpfe mit seiner Lösung, häufigste zuerst.
+            Map<String, List<String>> errors = new LinkedHashMap<>();
+            Map<String, Integer> times = new HashMap<>();
+            for (Stats.Fight f : list) {
+                if (f.todo == null) continue;
+                Set<String> once = new HashSet<>();
+                for (String entry : f.todo) {
+                    String[] part = entry.split("\\|", 2);
+                    if (part.length < 2) continue;
+                    List<String> names = errors.computeIfAbsent(part[1], k -> new ArrayList<>());
+                    if (!names.contains(part[0]) && part[0].startsWith("Aim: ")) names.add(part[0]);
+                    if (once.add(part[1])) times.merge(part[1], 1, Integer::sum);
+                }
+            }
+            if (!errors.isEmpty()) {
+                y = heading(g, "Deine Fehler und wie du sie löst", y);
+                List<String> titles = new ArrayList<>(errors.keySet());
+                titles.sort((a, b) -> times.get(b) - times.get(a));
+                for (String title : titles) {
+                    y = text(g, title + " (in " + times.get(title) + " von " + list.size() + " Kämpfen)", y, RED);
+                    y = solution(g, title, "", name, errors.get(title), y) + 8;
                 }
             }
             y = heading(g, "Als Nächstes üben", y);
@@ -582,7 +617,10 @@ public final class Screens {
         return new Base(tech.name, parent) {
             @Override int content(GuiGraphicsExtractor g, int y) {
                 int w = (width0 - 6) / 2;
-                button(g, left, y, w, "▶ Üben", PANEL, () -> practise(tech.name));
+                button(g, left, y, w, "▶ Üben", PANEL, () -> {
+                    Drills.start(tech);
+                    minecraft.gui.setScreen(null);
+                });
                 boolean known = Store.cfg.known.contains(tech.name);
                 button(g, left + w + 6, y, w, known ? "✔ Kann ich" : "Als gekonnt markieren", PANEL, () -> {
                     if (!Store.cfg.known.remove(tech.name)) Store.cfg.known.add(tech.name);

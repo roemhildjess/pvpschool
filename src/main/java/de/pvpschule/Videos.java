@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
@@ -265,7 +266,7 @@ public final class Videos {
                         Thread.sleep(3);
                         continue;
                     }
-                    BufferedImage picture = ImageIO.read(new ByteArrayInputStream(all[next]));
+                    BufferedImage picture = ImageIO.read(new MemoryCacheImageInputStream(new ByteArrayInputStream(all[next])));
                     ready.set(new Frame(next, picture.getRGB(0, 0, videoWidth, videoHeight, null, 0, videoWidth)));
                     decoded = next;
                 }
@@ -366,7 +367,7 @@ public final class Videos {
             // Bild so groß wie möglich, die Knöpfe bleiben darunter sichtbar.
             int w = width0;
             int h = w * 9 / 16;
-            int room = height - y - 80;
+            int room = height - header() - 86;
             if (h > room && room > 60) {
                 h = room;
                 w = h * 16 / 9;

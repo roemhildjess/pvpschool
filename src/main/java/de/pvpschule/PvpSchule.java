@@ -88,6 +88,8 @@ public class PvpSchule implements ClientModInitializer {
                                                 new String[]{"auto", "Sword", "Axe", "UHC", "SMP", "DSMP", "Pot", "Neth Pot", "Mace", "Crystal", "Cart", "Spear"}, b))
                                         .executes(c -> {
                                             String m = StringArgumentType.getString(c, "modus");
+                                            if (!m.equals("auto") && !java.util.List.of(Stats.MODES).contains(m))
+                                                return say(c.getSource(), "Unbekannter Modus: " + m);
                                             Analyzer.forcedMode = m.equals("auto") ? null : m;
                                             if (Analyzer.forcedMode != null) Analyzer.mode = m;
                                             return say(c.getSource(), "Modus: " + m);

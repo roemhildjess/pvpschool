@@ -424,7 +424,7 @@ public final class Drills {
             case "key.back" -> n.startsWith("S-") || USES.contains(n) || n.equals("Sham") || n.equals("Back Sweep");
             case "key.jump" -> n.matches(".*(Crit|Jump|Uppercut|Falling|Backstab|Lunge|Slam|Mace|Sham|Knockback|Deflection).*") || USES.contains(n);
             case "key.use" -> USES.contains(n);
-            default -> action.startsWith("key.hotbar") && (USES.contains(n) || n.matches(".*(Stun|Swap|Cooldown|Mace|Slam).*"));
+            default -> action.startsWith("key.hotbar") && (USES.contains(n) || n.matches(".*(Stun|Swap|Cooldown|Mace|Slam|slam).*"));
         };
     }
 
@@ -433,10 +433,11 @@ public final class Drills {
             "Saturation and Gap Timing", "Pearl Catch", "Pearl Catch and Pearl Tricks", "Hit Crystal", "Safe Anchor", "Flame Cart",
             "Instant Cart", "Charge Attack", "Lunge Jump", "Momentum Backstab",
             "Escaping Combos", "Hit Dodging", "Baits", "Repositioning", "Strafing and Movement", "Shield Dancing", "Momentum Break",
-            "Offhand Crossbow", "Draining", "Pearl Escape and Disengaging", "Agro Mending");
+            "Offhand Crossbow", "Draining", "Pearl Escape and Disengaging", "Agro Mending", "Chaining");
 
     private static final Set<String> IGNORED = Set.of("key.chat", "key.playerlist", "key.command", "key.screenshot",
-            "key.fullscreen", "key.togglePerspective", "key.smoothCamera");
+            "key.fullscreen", "key.togglePerspective", "key.smoothCamera", "key.toggleGui",
+            "key.toggleSpectatorShaderEffects", "key.advancements", "key.socialInteractions", "key.quickActions");
 
     private static boolean wrongKey(Ev e) {
         return Store.cfg.strict && e.is(PRESS) && !e.action.isEmpty() && !e.action.startsWith("key.pvpschule")
@@ -472,7 +473,7 @@ public final class Drills {
                 stepStart = e.tick;
                 if (++step >= current.steps.size()) result(true, "", e);
                 else deadline = e.tick + current.steps.get(step).ticks;
-            } else if (s.bad != null && s.bad.test(e)) {
+            } else if (s.bad != null && s.bad.test(e) && !(e.is(MISS) && e.info.startsWith("Block"))) {
                 timings.add("Fehler nach " + (e.tick - stepStart) * 50 + " ms");
                 result(false, s.badMsg, e);
             }
@@ -489,7 +490,7 @@ public final class Drills {
                 return;
             }
         }
-        String bad = Tracker.recentKey(8, Drills::wrongKey);
+        String bad = Tracker.recentKey(8, x -> wrongKey(x) && !x.action.startsWith("key.hotbar"));
         if (bad != null) result(false, "Falsche Taste: " + bad, e);
         else if (current.steps.isEmpty()) result(true, "", e);
         else {
